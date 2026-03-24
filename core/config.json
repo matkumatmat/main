@@ -1,0 +1,325 @@
+{
+  "DATA_PATH": "domain/data/data.csv",
+  "TIMEZONE": "America/New_York",
+  "LOG_LEVEL": "INFO",
+  "JSON_LOGS": null,
+  
+  "SESSIONS": {
+    "asia": {
+      "start": "19:00",
+      "end": "04:00",
+      "color": "rgba(255, 165, 0, 0.1)",
+      "overnight": true
+    },
+    "london": {
+      "start": "03:00",
+      "end": "12:00",
+      "color": "rgba(0, 255, 0, 0.1)",
+      "overnight": false
+    },
+    "ny": {
+      "start": "09:30",
+      "end": "16:00",
+      "color": "rgba(0, 123, 255, 0.1)",
+      "overnight": false
+    },
+    "sydney": {
+      "start": "17:00",
+      "end": "02:00",
+      "color": "rgba(128, 0, 128, 0.1)",
+      "overnight": true
+    }
+  },
+
+  "FIBONACCI_LEVELS": {
+    "0.0%": { "ratio": 0.0, "color": "#808080" },
+    "23.6%": { "ratio": 0.236, "color": "#00bfff" },
+    "38.2%": { "ratio": 0.382, "color": "#32cd32" },
+    "50.0%": { "ratio": 0.5, "color": "#ffd700" },
+    "61.8%": { "ratio": 0.618, "color": "#ff6347" },
+    "100.0%": { "ratio": 1.0, "color": "#808080" }
+  },
+
+  "CHART_SETTINGS": {
+    "y_min": 50000,
+    "template": "plotly_dark",
+    "height": 700,
+    "candle_colors": {
+      "up": "#00C853",
+      "down": "#FF1744"
+    }
+  },
+
+  "SMC_SETTINGS": {
+    "show_markers": true,
+    "bos": {
+      "label": "BOS",
+      "color": "#1E90FF",
+      "opacity": 0.8,
+      "label_position": "top center"
+    },
+    "choch": {
+      "label": "CHoCH",
+      "color": "#FF8C00",
+      "opacity": 0.8,
+      "label_position": "bottom center"
+    },
+    "order_block_bullish": {
+      "label": "+OB",
+      "color": "rgba(0, 200, 83, 0.3)",
+      "opacity": 0.5,
+      "label_position": "middle right"
+    },
+    "order_block_bearish": {
+      "label": "-OB",
+      "color": "rgba(255, 23, 68, 0.3)",
+      "opacity": 0.5,
+      "label_position": "middle right"
+    },
+    "fvg_bullish": {
+      "label": "FVG",
+      "color": "rgba(0, 191, 255, 0.2)",
+      "opacity": 0.4,
+      "label_position": "middle left"
+    }
+  },
+
+  "ORB_SETTINGS": {
+    "range_minutes": 15,
+    "show_markers": true,
+    "orh_line": {
+      "label": "ORH",
+      "color": "#FFD700",
+      "opacity": 0.8,
+      "label_position": "top right"
+    },
+    "orl_line": {
+      "label": "ORL",
+      "color": "#FFD700",
+      "opacity": 0.8,
+      "label_position": "bottom right"
+    },
+    "breakout_up": {
+      "label": "BRK UP",
+      "color": "#00FF00",
+      "opacity": 1.0,
+      "label_position": "bottom center"
+    },
+    "breakout_down": {
+      "label": "BRK DOWN",
+      "color": "#FF0000",
+      "opacity": 1.0,
+      "label_position": "top center"
+    }
+  },
+
+  "FVG_SETTINGS": {
+    "show_markers": true,
+    "bullish": {
+      "color": "#00FF00",
+      "opacity_mitigated": 0.15,
+      "opacity_active": 0.4,
+      "label": "FVG",
+      "font_size": 9,
+      "font_family": "Arial Black",
+      "yshift": -10
+    },
+    "bearish": {
+      "color": "#FF0000",
+      "opacity_mitigated": 0.15,
+      "opacity_active": 0.4,
+      "label": "FVG",
+      "font_size": 9,
+      "font_family": "Arial Black",
+      "yshift": 10
+    }
+  },
+
+  "OB_SETTINGS": {
+    "show_markers": true,
+    "color": "#888888",
+    "opacity": 0.3,
+    "line_width": 1,
+    "label": "OB",
+    "font_size": 9,
+    "font_family": "Arial Black",
+    "yshift_bullish": -10,
+    "yshift_bearish": 10
+  },
+
+  "LIQUIDITY_SETTINGS": {
+    "show_markers": true,
+    "sweep_sell": {
+      "label": "$$$",
+      "color": "#ed050c",
+      "font_size": 10,
+      "font_family": "Arial Black",
+      "yshift": 15
+    },
+    "sweep_buy": {
+      "label": "$$$",
+      "color": "#00FFFF",
+      "font_size": 10,
+      "font_family": "Arial Black",
+      "yshift": -15
+    }
+  },
+
+  "STRUCTURE_SETTINGS": {
+    "show_markers": true,
+    "minor": {
+      "HH": {"color": "#00FF00", "font_size": 9, "yshift": 10},
+      "LH": {"color": "#FF1744", "font_size": 9, "yshift": 10},
+      "HL": {"color": "#00FF00", "font_size": 9, "yshift": -10},
+      "LL": {"color": "#FF1744", "font_size": 9, "yshift": -10},
+      "High": {"color": "#FFFFFF", "font_size": 9, "yshift": 10},
+      "Low": {"color": "#FFFFFF", "font_size": 9, "yshift": -10}
+    },
+    "major": {
+      "HH": {"color": "#00FFCC", "font_size": 11, "yshift": 20},
+      "LH": {"color": "#FF5555", "font_size": 11, "yshift": 20},
+      "HL": {"color": "#00FFCC", "font_size": 11, "yshift": -20},
+      "LL": {"color": "#FF5555", "font_size": 11, "yshift": -20},
+      "High": {"color": "#DDDDDD", "font_size": 11, "yshift": 20},
+      "Low": {"color": "#DDDDDD", "font_size": 11, "yshift": -20}
+    },
+    "font_family": "Arial Black"
+  },
+
+  "FIBONACCI_SETTINGS": {
+    "show_markers": true,
+    "equilibrium_line_width": 2,
+    "equilibrium_dash": "solid",
+    "other_line_width": 1,
+    "other_dash": "dot",
+    "opacity": 0.4,
+    "label_font_size": 8,
+    "label_font_family": "Arial",
+    "label_yshift": 7
+  },
+
+  "TRENDLINE_SETTINGS": {
+    "show_markers": true,
+    "itl": {
+      "color": "#00FF00",
+      "width": 2,
+      "dash": "solid",
+      "opacity": 0.8,
+      "label": "ITL",
+      "font_size": 9,
+      "font_family": "Arial Black"
+    },
+    "etl": {
+      "color": "#FF0000",
+      "width": 2,
+      "dash": "solid",
+      "opacity": 0.8,
+      "label": "ETL",
+      "font_size": 9,
+      "font_family": "Arial Black"
+    }
+  },
+
+  "CHANNEL_SETTINGS": {
+    "show_markers": true,
+    "bullish": {
+      "color": "#00C853",
+      "width": 2,
+      "dash": "dash",
+      "opacity": 0.6,
+      "label": "Channel",
+      "font_size": 9
+    },
+    "bearish": {
+      "color": "#FF1744",
+      "width": 2,
+      "dash": "dash",
+      "opacity": 0.6,
+      "label": "Channel",
+      "font_size": 9
+    }
+  },
+
+  "ZONE_SETTINGS": {
+    "show_markers": true,
+    "premium": {
+      "color": "rgba(255, 23, 68, 0.15)",
+      "opacity": 0.2,
+      "label": "Premium",
+      "font_size": 10,
+      "font_family": "Arial",
+      "label_position": "top left"
+    },
+    "discount": {
+      "color": "rgba(0, 200, 83, 0.15)",
+      "opacity": 0.2,
+      "label": "Discount",
+      "font_size": 10,
+      "font_family": "Arial",
+      "label_position": "bottom left"
+    },
+    "equilibrium": {
+      "color": "#FFD700",
+      "width": 2,
+      "dash": "solid",
+      "opacity": 0.8,
+      "label": "EQ",
+      "font_size": 9
+    }
+  },
+
+  "RAY_SETTINGS": {
+    "show_markers": true,
+    "support": {
+      "color": "#00FF00",
+      "width": 2,
+      "dash": "dot",
+      "opacity": 0.6,
+      "label": "Support",
+      "font_size": 9
+    },
+    "resistance": {
+      "color": "#FF0000",
+      "width": 2,
+      "dash": "dot",
+      "opacity": 0.6,
+      "label": "Resistance",
+      "font_size": 9
+    }
+  },
+
+  "COMPONENT_DEFAULTS": {
+    "box": {
+      "opacity": 0.3,
+      "line_width": 0,
+      "layer": "below"
+    },
+    "line": {
+      "width": 1,
+      "dash": "solid",
+      "opacity": 0.8,
+      "layer": "below"
+    },
+    "label": {
+      "font_size": 9,
+      "font_family": "Arial",
+      "xshift": 0,
+      "yshift": 0,
+      "showarrow": false,
+      "opacity": 1.0
+    },
+    "marker": {
+      "font_size": 10,
+      "font_family": "Arial Black",
+      "showarrow": false,
+      "yshift": 0
+    },
+    "volume": {
+      "up_color": "#00C853",
+      "down_color": "#FF1744",
+      "opacity": 0.7,
+      "ma_color": "#FFD700",
+      "ma_width": 1.5
+    }
+  }
+}
