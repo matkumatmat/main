@@ -97,3 +97,54 @@ PivotData h1Data    = request.security(syminfo.tickerid, "60",  buildPivotData()
 bool newDailyBar = ta.change(request.security(syminfo.tickerid, "D",   time, lookahead=barmerge.lookahead_on)) != 0
 bool new4HBar    = ta.change(request.security(syminfo.tickerid, "240", time, lookahead=barmerge.lookahead_on)) != 0
 bool new1HBar    = ta.change(request.security(syminfo.tickerid, "60",  time, lookahead=barmerge.lookahead_on)) != 0
+
+// ═══════════════════════════════════════════════════════════
+// STRUCTURE LEVEL MANAGEMENT
+// ═══════════════════════════════════════════════════════════
+
+// Persistent array storing all active + historical levels
+var array<StructureLevel> levels = array.new<StructureLevel>()
+
+//@function Creates a StructureLevel and pushes it to the levels array.
+//@param tf         Timeframe label string
+//@param direction  "Resistance" or "Support"
+//@param price      Level price
+//@param resCol     Color for resistance
+//@param supCol     Color for support
+createLevel(string tf, string direction, float price, color resCol, color supCol) =>
+    col       = direction == "Resistance" ? resCol : supCol
+    labelText = tf + " " + direction
+    ln        = line.new(bar_time, price, bar_time, price,
+                         xloc  = xloc.bar_time,
+                         color = col,
+                         style = line.style_dotted,
+                         width = structWidth)
+    lbl       = label.new(bar_time, price, labelText,
+                          xloc      = xloc.bar_time,
+                          style     = label.style_label_left,
+                          color     = color.new(color.black, 100),
+                          textcolor = col,
+                          size      = size.small)
+    lvl = StructureLevel.new(
+         tf        = tf,
+         direction = direction,
+         price     = price,
+         startTime = bar_time,
+         mitigated = false,
+         ln        = ln,
+         lbl       = lbl
+     )
+    array.push(levels, lvl)
+
+// Create new levels when each TF period opens
+if newDailyBar and showDaily and not na(dailyData.high)
+    createLevel("Daily", "Resistance", dailyData.high, dailyResCol, dailySupCol)
+    createLevel("Daily", "Support",    dailyData.low,  dailyResCol, dailySupCol)
+
+if new4HBar and show4H and not na(h4Data.high)
+    createLevel("4H", "Resistance", h4Data.high, h4ResCol, h4SupCol)
+    createLevel("4H", "Support",    h4Data.low,  h4ResCol, h4SupCol)
+
+if new1HBar and show1H and not na(h1Data.high)
+    createLevel("1H", "Resistance", h1Data.high, h1ResCol, h1SupCol)
+    createLevel("1H", "Support",    h1Data.low,  h1ResCol, h1SupCol)
