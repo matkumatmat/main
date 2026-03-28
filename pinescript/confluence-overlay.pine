@@ -18,6 +18,14 @@ bool          vwap_show = input.bool(true,  "Show VWAP",   group=G_VWAP)
 simple string vwap_tf   = input.timeframe("D", "Timeframe", group=G_VWAP)
 color         vwap_col  = input.color(#00BCD4, "Color",    group=G_VWAP)
 
+const string G_VP = "Volume Profile"
+bool  vp_show      = input.bool(true,     "Show Volume Profile",  group=G_VP)
+int   vp_bins      = input.int(50,        "Bins",   minval=10, maxval=200, group=G_VP)
+int   vp_width_pct = input.int(15,        "Bar Width %", minval=5, maxval=30, group=G_VP)
+color vp_poc_col   = input.color(#FFD700, "POC Color",            group=G_VP)
+color vp_va_col    = input.color(#42A5F5, "Value Area Color",     group=G_VP)
+color vp_other_col = input.color(#546E7A, "Other Bins Color",     group=G_VP)
+
 // ═══════════════════════════════════════════════════════════
 // BOLLINGER BANDS
 // ═══════════════════════════════════════════════════════════
@@ -52,3 +60,93 @@ cum_vol += volume
 float vwap_val = cum_vol > 0 ? cum_pv / cum_vol : na
 
 plot(vwap_show ? vwap_val : na, "VWAP", color=vwap_col, linewidth=1)
+
+// ═══════════════════════════════════════════════════════════
+// VOLUME PROFILE (VISIBLE RANGE)
+// ═══════════════════════════════════════════════════════════
+
+var array<line> vp_lines = array.new<line>()
+
+if vp_show
+    // — Delete all old VP lines —
+    for l in vp_lines
+        line.delete(l)
+    array.clear(vp_lines)
+
+    // — Find visible bars —
+    int   left_ts   = chart.left_visible_bar_time
+    int   right_ts  = chart.right_visible_bar_time
+    int   lookback  = math.min(bar_index, 499)
+
+    int   n_vis     = 0
+    float vis_high  = na
+    float vis_low   = na
+    float total_vol = 0.0
+
+    for i = 0 to lookback
+        if time[i] >= left_ts and time[i] <= right_ts
+            n_vis     += 1
+            vis_high  := na(vis_high) ? high[i]   : math.max(vis_high, high[i])
+            vis_low   := na(vis_low)  ? low[i]    : math.min(vis_low,  low[i])
+            total_vol += volume[i]
+
+    // — Build bins —
+    if n_vis >= 2 and not na(vis_high) and not na(vis_low) and vis_high > vis_low and total_vol > 0
+        float price_range = vis_high - vis_low
+        float bin_size    = price_range / vp_bins
+
+        float[] bin_vols  = array.new<float>(vp_bins, 0.0)
+
+        for i = 0 to lookback
+            if time[i] >= left_ts and time[i] <= right_ts
+                float p   = hlc3[i]
+                int   idx = int(math.floor((p - vis_low) / bin_size))
+                idx       := math.max(0, math.min(idx, vp_bins - 1))
+                array.set(bin_vols, idx, array.get(bin_vols, idx) + volume[i])
+
+        // — POC —
+        float max_vol = array.max(bin_vols)
+        int   poc_idx = array.indexof(bin_vols, max_vol)
+
+        // — Value Area (70%) —
+        float va_target = total_vol * 0.70
+        float va_accum  = array.get(bin_vols, poc_idx)
+        int   vah_idx   = poc_idx
+        int   val_idx   = poc_idx
+
+        while va_accum < va_target
+            float above = vah_idx + 1 < vp_bins ? array.get(bin_vols, vah_idx + 1) : 0.0
+            float below = val_idx  - 1 >= 0      ? array.get(bin_vols, val_idx  - 1) : 0.0
+            if above >= below and vah_idx + 1 < vp_bins
+                vah_idx  += 1
+                va_accum += above
+            else if below > 0 and val_idx - 1 >= 0
+                val_idx  -= 1
+                va_accum += below
+            else
+                break
+
+        // — Draw VP lines —
+        int   tf_ms        = timeframe.in_seconds() * 1000
+        float max_width_ms = n_vis * vp_width_pct / 100.0 * tf_ms
+
+        for idx = 0 to vp_bins - 1
+            float bvol = array.get(bin_vols, idx)
+            if bvol <= 0
+                continue
+            float width_ms  = (bvol / max_vol) * max_width_ms
+            float bin_price = vis_low + (idx + 0.5) * bin_size
+
+            color col = idx == poc_idx                    ? vp_poc_col   :
+                        idx >= val_idx and idx <= vah_idx ? vp_va_col    :
+                        vp_other_col
+
+            ln = line.new(
+                 x1   = time - int(width_ms),
+                 y1   = bin_price,
+                 x2   = time,
+                 y2   = bin_price,
+                 xloc = xloc.bar_time,
+                 color = col,
+                 width = 2)
+            array.push(vp_lines, ln)
