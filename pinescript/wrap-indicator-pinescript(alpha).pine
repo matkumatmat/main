@@ -129,12 +129,12 @@ var array<StructureLevel> levels = array.new<StructureLevel>()
 createLevel(string tf, string direction, float price, color resCol, color supCol) =>
     col       = direction == "Resistance" ? resCol : supCol
     labelText = tf + " " + direction
-    ln        = line.new(bar_time, price, bar_time, price,
+    ln        = line.new(time, price, time, price,
                          xloc  = xloc.bar_time,
                          color = col,
                          style = line.style_dotted,
                          width = structWidth)
-    lbl       = label.new(bar_time, price, labelText,
+    lbl       = label.new(time, price, labelText,
                           xloc      = xloc.bar_time,
                           style     = label.style_label_left,
                           color     = color.new(color.black, 100),
@@ -144,7 +144,7 @@ createLevel(string tf, string direction, float price, color resCol, color supCol
          tf        = tf,
          direction = direction,
          price     = price,
-         startTime = bar_time,
+         startTime = time,
          mitigated = false,
          ln        = ln,
          lbl       = lbl
@@ -181,13 +181,13 @@ if array.size(levels) > 0
                          (lvl.direction == "Support"    and close < lvl.price)
 
         if mitigated
-            line.set_x2(lvl.ln, bar_time)   // freeze line at mitigation bar
+            line.set_x2(lvl.ln, time)   // freeze line at mitigation bar
             label.delete(lvl.lbl)
             lvl.mitigated := true
         else
             // Extend line and move label to current bar (right edge)
-            line.set_x2(lvl.ln, bar_time)
-            label.set_x(lvl.lbl, bar_time)
+            line.set_x2(lvl.ln, time)
+            label.set_x(lvl.lbl, time)
 
 // Memory management: prune excess mitigated levels (keep array lean)
 if array.size(levels) > 120
@@ -225,7 +225,7 @@ drawMidpoint(float price, int startTs, int endTs, color col, string labelText) =
 
 // Daily midpoints — draw when new daily period starts
 if newDailyBar and not na(dailyData.hl2) and midDaily
-    int nextDailyTs = bar_time
+    int nextDailyTs = time
     if showHL2
         drawMidpoint(dailyData.hl2,  dailyData.periodTime, nextDailyTs, hl2Col,  "Daily HL2")
     if showHLC3
@@ -233,7 +233,7 @@ if newDailyBar and not na(dailyData.hl2) and midDaily
 
 // 4H midpoints
 if new4HBar and not na(h4Data.hl2) and mid4H
-    int nextH4Ts = bar_time
+    int nextH4Ts = time
     if showHL2
         drawMidpoint(h4Data.hl2,  h4Data.periodTime, nextH4Ts, hl2Col,  "4H HL2")
     if showHLC3
@@ -241,7 +241,7 @@ if new4HBar and not na(h4Data.hl2) and mid4H
 
 // 1H midpoints
 if new1HBar and not na(h1Data.hl2) and mid1H
-    int nextH1Ts = bar_time
+    int nextH1Ts = time
     if showHL2
         drawMidpoint(h1Data.hl2,  h1Data.periodTime, nextH1Ts, hl2Col,  "1H HL2")
     if showHLC3
@@ -270,7 +270,7 @@ drawPivotLevel(float price, int startTs, int endTs, color col, string labelText,
 // Draw pivot points when new daily period opens
 if newDailyBar and showPivots and not na(dailyData.pp)
     int pivStart = dailyData.periodTime
-    int pivEnd   = bar_time
+    int pivEnd   = time
 
     color r2col = color.new(pivResCol, 30)
     color s2col = color.new(pivSupCol, 30)
