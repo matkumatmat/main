@@ -210,3 +210,26 @@ if entry1_active and strategy.opentrades == 0 and strategy.position_size == 0
     setup_hlc3      := na
     entry2_placed   := false
     setup_direction := na
+
+// ═══════════════════════════════════════════════════════════
+// VISUALS
+// ═══════════════════════════════════════════════════════════
+
+// Context background
+bgcolor(show_bg and is_bearish ? color.new(color.red,   90) : na)
+bgcolor(show_bg and is_bullish ? color.new(color.green, 90) : na)
+
+// H4 HLC3 line — yellow dotted, spans prev H4 period
+drawH4Line(float price, int startTs, int endTs, color col, string style_, string txt) =>
+    line.new(startTs, price, endTs, price,
+             xloc=xloc.bar_time, color=col,
+             style=style_ == "dotted" ? line.style_dotted : line.style_solid,
+             width=1)
+    label.new(endTs, price, txt,
+              xloc=xloc.bar_time, style=label.style_label_left,
+              color=color.new(color.black, 100), textcolor=col, size=size.tiny)
+
+if new_h4 and not na(h4_hlc3) and not na(h4_time)
+    drawH4Line(h4_hlc3, h4_time, time, color.yellow, "dotted", "HLC3")
+    drawH4Line(h4_pdh,  h4_time, time, color.white,  "solid",  "PDH")
+    drawH4Line(h4_pdl,  h4_time, time, color.white,  "solid",  "PDL")
