@@ -74,10 +74,11 @@ bool is_bullish = arr_size >= 2 and (higher_high_count / comparisons) >= (trend_
 // SETUP CONDITIONS
 // ═══════════════════════════════════════════════════════════
 
-// State: track PDH rejection with 3-bar timeout
-var bool pdh_rejected_bear = false
-var bool pdh_rejected_bull = false
-var int  rejection_bar     = na
+// State: track PDH rejection with 4-bar timeout (independent clocks per direction)
+var bool pdh_rejected_bear  = false
+var bool pdh_rejected_bull  = false
+var int  bear_rejection_bar = na
+var int  bull_rejection_bar = na
 
 // PDH rejection (bearish): prev H1 wick touched H4 PDH but closed below it
 bool bear_rejection = high[1] >= h4_pdh and close[1] < h4_pdh
@@ -86,24 +87,28 @@ bool bull_rejection = low[1]  <= h4_pdl and close[1] > h4_pdl
 
 // Set rejection flag
 if bear_rejection and is_bearish
-    pdh_rejected_bear := true
-    rejection_bar     := bar_index
+    pdh_rejected_bear  := true
+    bear_rejection_bar := bar_index
 
 if bull_rejection and is_bullish
-    pdh_rejected_bull := true
-    rejection_bar     := bar_index
+    pdh_rejected_bull  := true
+    bull_rejection_bar := bar_index
 
-// Timeout: reset after 3 bars if no break triggered
-if not na(rejection_bar) and bar_index - rejection_bar > 3
-    pdh_rejected_bear := false
-    pdh_rejected_bull := false
-    rejection_bar     := na
+// Timeout: reset after 4-bar window if no break triggered
+if not na(bear_rejection_bar) and bar_index - bear_rejection_bar > 3
+    pdh_rejected_bear  := false
+    bear_rejection_bar := na
+
+if not na(bull_rejection_bar) and bar_index - bull_rejection_bar > 3
+    pdh_rejected_bull  := false
+    bull_rejection_bar := na
 
 // Reset on new H4 bar (reference levels changed)
 if new_h4
-    pdh_rejected_bear := false
-    pdh_rejected_bull := false
-    rejection_bar     := na
+    pdh_rejected_bear  := false
+    pdh_rejected_bull  := false
+    bear_rejection_bar := na
+    bull_rejection_bar := na
 
 // HLC3 break detection
 bool bear_break = pdh_rejected_bear and close < h4_hlc3 and is_bearish
