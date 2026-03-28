@@ -148,3 +148,41 @@ if new4HBar and show4H and not na(h4Data.high)
 if new1HBar and show1H and not na(h1Data.high)
     createLevel("1H", "Resistance", h1Data.high, h1ResCol, h1SupCol)
     createLevel("1H", "Support",    h1Data.low,  h1ResCol, h1SupCol)
+
+// ═══════════════════════════════════════════════════════════
+// PER-BAR: UPDATE LINES, CHECK MITIGATION, PRUNE ARRAY
+// ═══════════════════════════════════════════════════════════
+
+if array.size(levels) > 0
+    for i = array.size(levels) - 1 to 0
+        lvl = array.get(levels, i)
+
+        // Skip already-mitigated levels
+        if lvl.mitigated
+            continue
+
+        // Extend line to current bar
+        line.set_x2(lvl.ln, bar_time)
+
+        // Move label to current bar (right edge)
+        label.set_x(lvl.lbl, bar_time)
+
+        // Mitigation check: close body crosses the level
+        bool mitigated = (lvl.direction == "Resistance" and close > lvl.price) or
+                         (lvl.direction == "Support"    and close < lvl.price)
+
+        if mitigated
+            line.set_x2(lvl.ln, bar_time)   // freeze line at mitigation bar
+            label.delete(lvl.lbl)
+            lvl.mitigated := true
+
+// Memory management: prune excess mitigated levels (keep array lean)
+if array.size(levels) > 120
+    int pruned = 0
+    for i = array.size(levels) - 1 to 0
+        if pruned >= 20
+            break
+        lvl = array.get(levels, i)
+        if lvl.mitigated
+            array.remove(levels, i)
+            pruned += 1
