@@ -161,12 +161,6 @@ if array.size(levels) > 0
         if lvl.mitigated
             continue
 
-        // Extend line to current bar
-        line.set_x2(lvl.ln, bar_time)
-
-        // Move label to current bar (right edge)
-        label.set_x(lvl.lbl, bar_time)
-
         // Mitigation check: close body crosses the level
         bool mitigated = (lvl.direction == "Resistance" and close > lvl.price) or
                          (lvl.direction == "Support"    and close < lvl.price)
@@ -175,6 +169,10 @@ if array.size(levels) > 0
             line.set_x2(lvl.ln, bar_time)   // freeze line at mitigation bar
             label.delete(lvl.lbl)
             lvl.mitigated := true
+        else
+            // Extend line and move label to current bar (right edge)
+            line.set_x2(lvl.ln, bar_time)
+            label.set_x(lvl.lbl, bar_time)
 
 // Memory management: prune excess mitigated levels (keep array lean)
 if array.size(levels) > 120
