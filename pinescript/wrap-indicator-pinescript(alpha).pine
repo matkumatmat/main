@@ -184,3 +184,50 @@ if array.size(levels) > 120
         if lvl.mitigated
             array.remove(levels, i)
             pruned += 1
+
+// ═══════════════════════════════════════════════════════════
+// MIDPOINTS (HL2 / HLC3)
+// ═══════════════════════════════════════════════════════════
+
+//@function Draws a single-period midpoint line with optional label.
+//@param price      Midpoint price
+//@param startTs    Period open time (ms)
+//@param endTs      Period close time — next period open (ms)
+//@param col        Line color
+//@param labelText  Label string
+drawMidpoint(float price, int startTs, int endTs, color col, string labelText) =>
+    line.new(startTs, price, endTs, price,
+             xloc  = xloc.bar_time,
+             color = col,
+             style = line.style_dotted,
+             width = 1)
+    label.new(endTs, price, labelText,
+              xloc      = xloc.bar_time,
+              style     = label.style_label_left,
+              color     = color.new(color.black, 100),
+              textcolor = col,
+              size      = size.tiny)
+
+// Daily midpoints — draw when new daily period starts
+if newDailyBar and not na(dailyData.hl2) and midDaily
+    int nextDailyTs = bar_time
+    if showHL2
+        drawMidpoint(dailyData.hl2,  dailyData.periodTime, nextDailyTs, hl2Col,  "Daily HL2")
+    if showHLC3
+        drawMidpoint(dailyData.hlc3, dailyData.periodTime, nextDailyTs, hlc3Col, "Daily HLC3")
+
+// 4H midpoints
+if new4HBar and not na(h4Data.hl2) and mid4H
+    int nextH4Ts = bar_time
+    if showHL2
+        drawMidpoint(h4Data.hl2,  h4Data.periodTime, nextH4Ts, hl2Col,  "4H HL2")
+    if showHLC3
+        drawMidpoint(h4Data.hlc3, h4Data.periodTime, nextH4Ts, hlc3Col, "4H HLC3")
+
+// 1H midpoints
+if new1HBar and not na(h1Data.hl2) and mid1H
+    int nextH1Ts = bar_time
+    if showHL2
+        drawMidpoint(h1Data.hl2,  h1Data.periodTime, nextH1Ts, hl2Col,  "1H HL2")
+    if showHLC3
+        drawMidpoint(h1Data.hlc3, h1Data.periodTime, nextH1Ts, hlc3Col, "1H HLC3")
