@@ -39,3 +39,33 @@ int   h4_time   = request.security(syminfo.tickerid, "240", time[1],  lookahead=
 // New bar detection
 bool new_daily = ta.change(request.security(syminfo.tickerid, "D",   time, lookahead=barmerge.lookahead_on)) != 0
 bool new_h4    = ta.change(request.security(syminfo.tickerid, "240", time, lookahead=barmerge.lookahead_on)) != 0
+
+// ═══════════════════════════════════════════════════════════
+// TREND FILTER — 25-period Daily PDH window
+// ═══════════════════════════════════════════════════════════
+
+var array<float> pdh_history = array.new<float>()
+
+// Collect daily PDH values — push on each new daily bar
+if new_daily and not na(daily_pdh)
+    array.push(pdh_history, daily_pdh)
+    if array.size(pdh_history) > pdh_window
+        array.shift(pdh_history)
+
+// Count lower highs vs higher highs in the window
+int lower_high_count  = 0
+int higher_high_count = 0
+int arr_size = array.size(pdh_history)
+
+if arr_size >= 2
+    for i = 0 to arr_size - 2
+        curr = array.get(pdh_history, i + 1)
+        prev = array.get(pdh_history, i)
+        if curr < prev
+            lower_high_count  += 1
+        else if curr > prev
+            higher_high_count += 1
+
+float comparisons = math.max(arr_size - 1, 1)
+bool is_bearish = arr_size >= 2 and (lower_high_count  / comparisons) >= (trend_thresh_pct / 100)
+bool is_bullish = arr_size >= 2 and (higher_high_count / comparisons) >= (trend_thresh_pct / 100)
