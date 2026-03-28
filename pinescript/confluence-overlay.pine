@@ -13,6 +13,11 @@ bool  bb_show_mid = input.bool(true, "Show Middle Band",                        
 color bb_band_col = input.color(#90CAF9, "Upper/Lower Color",                                 group=G_BB)
 color bb_mid_col  = input.color(#B0BEC5, "Middle Color",                                      group=G_BB)
 
+const string G_VWAP = "VWAP"
+bool          vwap_show = input.bool(true,  "Show VWAP",   group=G_VWAP)
+simple string vwap_tf   = input.timeframe("D", "Timeframe", group=G_VWAP)
+color         vwap_col  = input.color(#00BCD4, "Color",    group=G_VWAP)
+
 // ═══════════════════════════════════════════════════════════
 // BOLLINGER BANDS
 // ═══════════════════════════════════════════════════════════
@@ -27,3 +32,23 @@ p_lower = plot(bb_lower, "BB Lower", color=bb_band_col, linewidth=1)
 plot(bb_show_mid ? bb_basis : na, "BB Middle",
      color=bb_mid_col, linewidth=1, style=plot.style_line)
 fill(p_upper, p_lower, color=color.new(bb_band_col, 85))
+
+// ═══════════════════════════════════════════════════════════
+// VWAP
+// ═══════════════════════════════════════════════════════════
+
+bool  new_vwap_period = ta.change(request.security(syminfo.tickerid, vwap_tf, time, lookahead=barmerge.lookahead_on)) != 0
+
+var float cum_pv  = 0.0
+var float cum_vol = 0.0
+
+if new_vwap_period
+    cum_pv  := 0.0
+    cum_vol := 0.0
+
+cum_pv  += hlc3 * volume
+cum_vol += volume
+
+float vwap_val = cum_vol > 0 ? cum_pv / cum_vol : na
+
+plot(vwap_show ? vwap_val : na, "VWAP", color=vwap_col, linewidth=1)
