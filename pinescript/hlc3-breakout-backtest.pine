@@ -113,3 +113,38 @@ if new_h4
 // HLC3 break detection
 bool bear_break = pdh_rejected_bear and close < h4_hlc3 and is_bearish
 bool bull_break = pdh_rejected_bull and close > h4_hlc3 and is_bullish
+
+// ═══════════════════════════════════════════════════════════
+// ENTRY STATE
+// ═══════════════════════════════════════════════════════════
+
+var bool  entry1_active = false
+var float entry1_sl     = na
+var float setup_hlc3    = na
+
+// ═══════════════════════════════════════════════════════════
+// ENTRY 1 — MARKET ON BREAK
+// ═══════════════════════════════════════════════════════════
+
+if bear_break and not bull_break and not entry1_active
+    float sl = h4_hlc3 * (1.0 + sl_pct / 100.0)
+    float tp = close - (sl - close) * rr_ratio
+    strategy.entry("Short1", strategy.short)
+    strategy.exit("Exit1", from_entry="Short1", stop=sl, limit=tp)
+    entry1_active := true
+    entry1_sl     := sl
+    setup_hlc3    := h4_hlc3
+    // Reset rejection flag — setup consumed
+    pdh_rejected_bear  := false
+    bear_rejection_bar := na
+
+if bull_break and not bear_break and not entry1_active
+    float sl = h4_hlc3 * (1.0 - sl_pct / 100.0)
+    float tp = close + (close - sl) * rr_ratio
+    strategy.entry("Long1", strategy.long)
+    strategy.exit("Exit1", from_entry="Long1", stop=sl, limit=tp)
+    entry1_active := true
+    entry1_sl     := sl
+    setup_hlc3    := h4_hlc3
+    pdh_rejected_bull  := false
+    bull_rejection_bar := na
