@@ -231,3 +231,37 @@ if new1HBar and not na(h1Data.hl2) and mid1H
         drawMidpoint(h1Data.hl2,  h1Data.periodTime, nextH1Ts, hl2Col,  "1H HL2")
     if showHLC3
         drawMidpoint(h1Data.hlc3, h1Data.periodTime, nextH1Ts, hlc3Col, "1H HLC3")
+
+// ═══════════════════════════════════════════════════════════
+// CLASSIC PIVOT POINTS (Daily only)
+// ═══════════════════════════════════════════════════════════
+
+//@function Draws one pivot level line + optional label.
+drawPivotLevel(float price, int startTs, int endTs, color col, string labelText, bool showLabel) =>
+    if not na(price)
+        line.new(startTs, price, endTs, price,
+                 xloc  = xloc.bar_time,
+                 color = col,
+                 style = line.style_dotted,
+                 width = 1)
+        if showLabel
+            label.new(endTs, price, labelText,
+                      xloc      = xloc.bar_time,
+                      style     = label.style_label_left,
+                      color     = color.new(color.black, 100),
+                      textcolor = col,
+                      size      = size.tiny)
+
+// Draw pivot points when new daily period opens
+if newDailyBar and showPivots and not na(dailyData.pp)
+    int pivStart = dailyData.periodTime
+    int pivEnd   = bar_time
+
+    color r2col = color.new(pivResCol, 30)
+    color s2col = color.new(pivSupCol, 30)
+
+    drawPivotLevel(dailyData.pp, pivStart, pivEnd, ppCol,     "PP",  showPivLbls)
+    drawPivotLevel(dailyData.r1, pivStart, pivEnd, pivResCol, "R1",  showPivLbls)
+    drawPivotLevel(dailyData.r2, pivStart, pivEnd, r2col,     "R2",  showPivLbls)
+    drawPivotLevel(dailyData.s1, pivStart, pivEnd, pivSupCol, "S1",  showPivLbls)
+    drawPivotLevel(dailyData.s2, pivStart, pivEnd, s2col,     "S2",  showPivLbls)
