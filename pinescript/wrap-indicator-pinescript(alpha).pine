@@ -194,9 +194,8 @@ if array.size(levels) > 0
                          (lvl.direction == "Support"    and close < lvl.price)
 
         if mitigated
-            // Stop the line at mitigation bar, delete label
-            line.set_extend(lvl.ln, extend.none)
-            line.set_x2(lvl.ln, time)
+            // Delete both line and label — only active levels stay visible
+            line.delete(lvl.ln)
             label.delete(lvl.lbl)
             lvl.mitigated := true
         // Label stays fixed at startTime (formation bar) — scrolls with chart naturally
@@ -209,6 +208,8 @@ if array.size(levels) > 120
             break
         lvl = array.get(levels, i)
         if lvl.mitigated
+            line.delete(lvl.ln)
+            label.delete(lvl.lbl)
             array.remove(levels, i)
             pruned += 1
 
