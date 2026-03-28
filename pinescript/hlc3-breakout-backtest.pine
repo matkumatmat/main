@@ -22,3 +22,20 @@ float rr_ratio = input.float(1.0, "RR Ratio",        minval=0.5, maxval=5.0, ste
 
 const string G_VIS = "Visuals"
 bool show_bg = input.bool(true, "Show Context Background", group=G_VIS)
+
+// ═══════════════════════════════════════════════════════════
+// HTF DATA FETCHING
+// ═══════════════════════════════════════════════════════════
+
+// Daily PDH (previous confirmed daily high)
+float daily_pdh = request.security(syminfo.tickerid, "D",   high[1],  lookahead=barmerge.lookahead_on)
+
+// H4 previous confirmed values
+float h4_hlc3   = request.security(syminfo.tickerid, "240", hlc3[1],  lookahead=barmerge.lookahead_on)
+float h4_pdh    = request.security(syminfo.tickerid, "240", high[1],  lookahead=barmerge.lookahead_on)
+float h4_pdl    = request.security(syminfo.tickerid, "240", low[1],   lookahead=barmerge.lookahead_on)
+int   h4_time   = request.security(syminfo.tickerid, "240", time[1],  lookahead=barmerge.lookahead_on)
+
+// New bar detection
+bool new_daily = ta.change(request.security(syminfo.tickerid, "D",   time, lookahead=barmerge.lookahead_on)) != 0
+bool new_h4    = ta.change(request.security(syminfo.tickerid, "240", time, lookahead=barmerge.lookahead_on)) != 0
