@@ -4,7 +4,7 @@ indicator("K Quant — Wrap Indicator [Alpha]", overlay=true,
 
 // ═══════════════════════════════════════════════════════════
 // UDT DEFINITIONS
-// ═══════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════l═
 
 type StructureLevel
     string tf
@@ -45,6 +45,12 @@ int   structWidth     = input.int(1,        "Line Width",           minval=1, ma
 int   maxDailyLevels  = input.int(1,        "Max Daily │ 4H │ 1H", minval=1, maxval=10, inline="max", group=G_STRUCT)
 int   max4HLevels     = input.int(1,        "",                     minval=1, maxval=10, inline="max", group=G_STRUCT)
 int   max1HLevels     = input.int(1,        "",                     minval=1, maxval=10, inline="max", group=G_STRUCT)
+
+const string G_PDH = "PDH / PDL"
+bool showPDHL  = input.bool(true,  "Show PDH / PDL", group=G_PDH)
+bool pdhlDaily = input.bool(true,  "Daily",           inline="pdhl_tf", group=G_PDH)
+bool pdhl4H    = input.bool(true,  "4H",              inline="pdhl_tf", group=G_PDH)
+bool pdhl1H    = input.bool(true,  "1H",              inline="pdhl_tf", group=G_PDH)
 
 const string G_MID = "Midpoints"
 bool  showHL2   = input.bool(true,    "Show HL2",     group=G_MID)
@@ -185,6 +191,29 @@ if array.size(levels) > 100
         lvl = array.get(levels, i)
         if lvl.mitigated
             array.remove(levels, i)
+
+// ═══════════════════════════════════════════════════════════
+// PDH / PDL — Previous Period High & Low (fixed-width, solid white)
+// ═══════════════════════════════════════════════════════════
+
+drawPDHL(float price, int startTs, int endTs, string txt) =>
+    line.new(startTs, price, endTs, price,
+             xloc=xloc.bar_time, color=color.white, style=line.style_solid, width=1)
+    label.new(endTs, price, txt,
+              xloc=xloc.bar_time, style=label.style_label_left,
+              color=color.new(color.black, 100), textcolor=color.white, size=size.tiny)
+
+if newDailyBar and showPDHL and pdhlDaily and not na(dailyData.high)
+    drawPDHL(dailyData.high, dailyData.periodTime, time, "PDH")
+    drawPDHL(dailyData.low,  dailyData.periodTime, time, "PDL")
+
+if new4HBar and showPDHL and pdhl4H and not na(h4Data.high) and not chartAbove4H
+    drawPDHL(h4Data.high, h4Data.periodTime, time, "4H PDH")
+    drawPDHL(h4Data.low,  h4Data.periodTime, time, "4H PDL")
+
+if new1HBar and showPDHL and pdhl1H and not na(h1Data.high) and not chartAbove1H
+    drawPDHL(h1Data.high, h1Data.periodTime, time, "1H PDH")
+    drawPDHL(h1Data.low,  h1Data.periodTime, time, "1H PDL")
 
 // ═══════════════════════════════════════════════════════════
 // MIDPOINTS (HL2 / HLC3)
