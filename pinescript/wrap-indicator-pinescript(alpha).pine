@@ -11,7 +11,7 @@ type StructureLevel
     string tf           // "Daily" | "4H" | "1H"
     string direction    // "Support" | "Resistance"
     float  price        // level price
-    int    startTime    // bar_time when level was formed (ms)
+    int    startTime    // time when level was formed (ms)
     bool   mitigated    // true = already mitigated, skip updates
     line   ln           // drawn line reference
     label  lbl          // drawn label reference
@@ -28,7 +28,7 @@ type PivotData
     float r2            // PP + (High - Low)
     float s1            // 2*PP - High
     float s2            // PP - (High - Low)
-    int   periodTime    // bar_time of the period that produced this data
+    int   periodTime    // time of the period that produced this data
 
 // ═══════════════════════════════════════════════════════════
 // INPUTS
@@ -45,6 +45,7 @@ color h4SupCol    = input.color(#81C784, "",                    inline="h4_col",
 color h1ResCol    = input.color(#FFD54F, "1H     Res │ Sup",    inline="h1_col",    group=G_STRUCT)
 color h1SupCol    = input.color(#4DD0E1, "",                    inline="h1_col",    group=G_STRUCT)
 int   structWidth = input.int(1,        "Line Width",           minval=1, maxval=4, group=G_STRUCT)
+int   maxLevels   = input.int(5,        "Max Unmitigated Levels Per Side", minval=1, maxval=20, group=G_STRUCT)
 
 const string G_MID = "Midpoints"
 bool showHL2   = input.bool(true,    "Show HL2",     group=G_MID)
@@ -63,16 +64,16 @@ color pivResCol  = input.color(#EF9A9A, "",                  inline="piv_col", g
 color pivSupCol  = input.color(#A5D6A7, "",                  inline="piv_col", group=G_PIV)
 
 // ═══════════════════════════════════════════════════════════
-// GUARDS
+// TF GUARDS — prevent level creation on incompatible TF
 // ═══════════════════════════════════════════════════════════
 
-// Warn if chart TF is higher than 1H — 1H levels won't load
 bool chartAbove1H = timeframe.in_seconds() > 3600
+bool chartAbove4H = timeframe.in_seconds() > 14400
+
 if chartAbove1H and show1H and barstate.isfirst
     label.new(bar_index, high, "⚠ 1H levels unavailable on this TF.\nSwitch chart to ≤ 1H.",
               style=label.style_label_down, color=color.orange, textcolor=color.white, size=size.normal)
 
-bool chartAbove4H = timeframe.in_seconds() > 14400
 if chartAbove4H and show4H and barstate.isfirst
     label.new(bar_index, high * 1.001, "⚠ 4H levels unavailable on this TF.\nSwitch chart to ≤ 4H.",
               style=label.style_label_down, color=color.orange, textcolor=color.white, size=size.normal)
@@ -82,7 +83,6 @@ if chartAbove4H and show4H and barstate.isfirst
 // ═══════════════════════════════════════════════════════════
 
 //@function Builds PivotData from the previous completed bar of requested TF.
-//          Must be called INSIDE request.security context.
 buildPivotData() =>
     h     = high[1]
     l     = low[1]
@@ -117,29 +117,41 @@ bool new1HBar    = ta.change(request.security(syminfo.tickerid, "60",  time, loo
 // STRUCTURE LEVEL MANAGEMENT
 // ═══════════════════════════════════════════════════════════
 
-// Persistent array storing all active + historical levels
 var array<StructureLevel> levels = array.new<StructureLevel>()
 
-//@function Creates a StructureLevel and pushes it to the levels array.
-//@param tf         Timeframe label string
-//@param direction  "Resistance" or "Support"
-//@param price      Level price
-//@param resCol     Color for resistance
-//@param supCol     Color for support
+//@function Removes oldest unmitigated level of given tf+direction when over limit.
+pruneOldest(string tf, string direction, int limit) =>
+    // Count active and find index of oldest
+    int count       = 0
+    int oldestIdx   = -1
+    for i = 0 to array.size(levels) - 1
+        lvl = array.get(levels, i)
+        if lvl.tf == tf and lvl.direction == direction and not lvl.mitigated
+            count += 1
+            if oldestIdx == -1
+                oldestIdx := i   // array is chronological → first found = oldest
+    if count > limit and oldestIdx >= 0
+        oldest = array.get(levels, oldestIdx)
+        line.delete(oldest.ln)
+        label.delete(oldest.lbl)
+        array.remove(levels, oldestIdx)
+
+//@function Creates a StructureLevel with extend.right line and pushes to array.
 createLevel(string tf, string direction, float price, color resCol, color supCol) =>
     col       = direction == "Resistance" ? resCol : supCol
     labelText = tf + " " + direction
-    ln        = line.new(time, price, time, price,
-                         xloc  = xloc.bar_time,
-                         color = col,
-                         style = line.style_dotted,
-                         width = structWidth)
-    lbl       = label.new(time, price, labelText,
-                          xloc      = xloc.bar_time,
-                          style     = label.style_label_left,
-                          color     = color.new(color.black, 100),
-                          textcolor = col,
-                          size      = size.small)
+    ln  = line.new(time, price, time + 1, price,
+                   xloc   = xloc.bar_time,
+                   extend = extend.right,
+                   color  = col,
+                   style  = line.style_dotted,
+                   width  = structWidth)
+    lbl = label.new(time, price, labelText,
+                    xloc      = xloc.bar_time,
+                    style     = label.style_label_left,
+                    color     = color.new(color.black, 100),
+                    textcolor = col,
+                    size      = size.small)
     lvl = StructureLevel.new(
          tf        = tf,
          direction = direction,
@@ -150,29 +162,30 @@ createLevel(string tf, string direction, float price, color resCol, color supCol
          lbl       = lbl
      )
     array.push(levels, lvl)
+    pruneOldest(tf, direction, maxLevels)
 
 // Create new levels when each TF period opens
+// Guards prevent creation when chart TF is incompatible
 if newDailyBar and showDaily and not na(dailyData.high)
     createLevel("Daily", "Resistance", dailyData.high, dailyResCol, dailySupCol)
     createLevel("Daily", "Support",    dailyData.low,  dailyResCol, dailySupCol)
 
-if new4HBar and show4H and not na(h4Data.high)
+if new4HBar and show4H and not na(h4Data.high) and not chartAbove4H
     createLevel("4H", "Resistance", h4Data.high, h4ResCol, h4SupCol)
     createLevel("4H", "Support",    h4Data.low,  h4ResCol, h4SupCol)
 
-if new1HBar and show1H and not na(h1Data.high)
+if new1HBar and show1H and not na(h1Data.high) and not chartAbove1H
     createLevel("1H", "Resistance", h1Data.high, h1ResCol, h1SupCol)
     createLevel("1H", "Support",    h1Data.low,  h1ResCol, h1SupCol)
 
 // ═══════════════════════════════════════════════════════════
-// PER-BAR: UPDATE LINES, CHECK MITIGATION, PRUNE ARRAY
+// PER-BAR: CHECK MITIGATION + UPDATE LABEL (last bar only)
 // ═══════════════════════════════════════════════════════════
 
 if array.size(levels) > 0
     for i = array.size(levels) - 1 to 0
         lvl = array.get(levels, i)
 
-        // Skip already-mitigated levels
         if lvl.mitigated
             continue
 
@@ -181,15 +194,16 @@ if array.size(levels) > 0
                          (lvl.direction == "Support"    and close < lvl.price)
 
         if mitigated
-            line.set_x2(lvl.ln, time)   // freeze line at mitigation bar
+            // Stop the line at mitigation bar, delete label
+            line.set_extend(lvl.ln, extend.none)
+            line.set_x2(lvl.ln, time)
             label.delete(lvl.lbl)
             lvl.mitigated := true
-        else
-            // Extend line and move label to current bar (right edge)
-            line.set_x2(lvl.ln, time)
+        else if barstate.islast
+            // Move label to right edge only on the current (last) bar
             label.set_x(lvl.lbl, time)
 
-// Memory management: prune excess mitigated levels (keep array lean)
+// Memory management: prune old mitigated entries
 if array.size(levels) > 120
     int pruned = 0
     for i = array.size(levels) - 1 to 0
@@ -204,12 +218,7 @@ if array.size(levels) > 120
 // MIDPOINTS (HL2 / HLC3)
 // ═══════════════════════════════════════════════════════════
 
-//@function Draws a single-period midpoint line with optional label.
-//@param price      Midpoint price
-//@param startTs    Period open time (ms)
-//@param endTs      Period close time — next period open (ms)
-//@param col        Line color
-//@param labelText  Label string
+//@function Draws a single-period midpoint line with label at period end.
 drawMidpoint(float price, int startTs, int endTs, color col, string labelText) =>
     line.new(startTs, price, endTs, price,
              xloc  = xloc.bar_time,
@@ -223,7 +232,6 @@ drawMidpoint(float price, int startTs, int endTs, color col, string labelText) =
               textcolor = col,
               size      = size.tiny)
 
-// Daily midpoints — draw when new daily period starts
 if newDailyBar and not na(dailyData.hl2) and midDaily
     int nextDailyTs = time
     if showHL2
@@ -231,16 +239,14 @@ if newDailyBar and not na(dailyData.hl2) and midDaily
     if showHLC3
         drawMidpoint(dailyData.hlc3, dailyData.periodTime, nextDailyTs, hlc3Col, "Daily HLC3")
 
-// 4H midpoints
-if new4HBar and not na(h4Data.hl2) and mid4H
+if new4HBar and not na(h4Data.hl2) and mid4H and not chartAbove4H
     int nextH4Ts = time
     if showHL2
         drawMidpoint(h4Data.hl2,  h4Data.periodTime, nextH4Ts, hl2Col,  "4H HL2")
     if showHLC3
         drawMidpoint(h4Data.hlc3, h4Data.periodTime, nextH4Ts, hlc3Col, "4H HLC3")
 
-// 1H midpoints
-if new1HBar and not na(h1Data.hl2) and mid1H
+if new1HBar and not na(h1Data.hl2) and mid1H and not chartAbove1H
     int nextH1Ts = time
     if showHL2
         drawMidpoint(h1Data.hl2,  h1Data.periodTime, nextH1Ts, hl2Col,  "1H HL2")
@@ -267,7 +273,6 @@ drawPivotLevel(float price, int startTs, int endTs, color col, string labelText,
                       textcolor = col,
                       size      = size.tiny)
 
-// Draw pivot points when new daily period opens
 if newDailyBar and showPivots and not na(dailyData.pp)
     int pivStart = dailyData.periodTime
     int pivEnd   = time
