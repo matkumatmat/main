@@ -63,6 +63,21 @@ color pivResCol  = input.color(#EF9A9A, "",                  inline="piv_col", g
 color pivSupCol  = input.color(#A5D6A7, "",                  inline="piv_col", group=G_PIV)
 
 // ═══════════════════════════════════════════════════════════
+// GUARDS
+// ═══════════════════════════════════════════════════════════
+
+// Warn if chart TF is higher than 1H — 1H levels won't load
+bool chartAbove1H = timeframe.in_seconds() > 3600
+if chartAbove1H and show1H and barstate.isfirst
+    label.new(bar_index, high, "⚠ 1H levels unavailable on this TF.\nSwitch chart to ≤ 1H.",
+              style=label.style_label_down, color=color.orange, textcolor=color.white, size=size.normal)
+
+bool chartAbove4H = timeframe.in_seconds() > 14400
+if chartAbove4H and show4H and barstate.isfirst
+    label.new(bar_index, high * 1.001, "⚠ 4H levels unavailable on this TF.\nSwitch chart to ≤ 4H.",
+              style=label.style_label_down, color=color.orange, textcolor=color.white, size=size.normal)
+
+// ═══════════════════════════════════════════════════════════
 // MTF DATA FETCHING
 // ═══════════════════════════════════════════════════════════
 
