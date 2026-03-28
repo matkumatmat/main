@@ -137,9 +137,7 @@ if vp_show
             float width_ms  = (bvol / max_vol) * max_width_ms
             float bin_price = vis_low + (idx + 0.5) * bin_size
 
-            color col = idx == poc_idx                    ? vp_poc_col   :
-                        idx >= val_idx and idx <= vah_idx ? vp_va_col    :
-                        vp_other_col
+            color col = idx == poc_idx ? vp_poc_col : idx >= val_idx and idx <= vah_idx ? vp_va_col : vp_other_col
 
             ln = line.new(
                  x1   = time - int(width_ms),
