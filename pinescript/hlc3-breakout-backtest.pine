@@ -69,3 +69,42 @@ if arr_size >= 2
 float comparisons = math.max(arr_size - 1, 1)
 bool is_bearish = arr_size >= 2 and (lower_high_count  / comparisons) >= (trend_thresh_pct / 100)
 bool is_bullish = arr_size >= 2 and (higher_high_count / comparisons) >= (trend_thresh_pct / 100)
+
+// ═══════════════════════════════════════════════════════════
+// SETUP CONDITIONS
+// ═══════════════════════════════════════════════════════════
+
+// State: track PDH rejection with 3-bar timeout
+var bool pdh_rejected_bear = false
+var bool pdh_rejected_bull = false
+var int  rejection_bar     = na
+
+// PDH rejection (bearish): prev H1 wick touched H4 PDH but closed below it
+bool bear_rejection = high[1] >= h4_pdh and close[1] < h4_pdh
+// PDL rejection (bullish): prev H1 wick touched H4 PDL but closed above it
+bool bull_rejection = low[1]  <= h4_pdl and close[1] > h4_pdl
+
+// Set rejection flag
+if bear_rejection and is_bearish
+    pdh_rejected_bear := true
+    rejection_bar     := bar_index
+
+if bull_rejection and is_bullish
+    pdh_rejected_bull := true
+    rejection_bar     := bar_index
+
+// Timeout: reset after 3 bars if no break triggered
+if not na(rejection_bar) and bar_index - rejection_bar > 3
+    pdh_rejected_bear := false
+    pdh_rejected_bull := false
+    rejection_bar     := na
+
+// Reset on new H4 bar (reference levels changed)
+if new_h4
+    pdh_rejected_bear := false
+    pdh_rejected_bull := false
+    rejection_bar     := na
+
+// HLC3 break detection
+bool bear_break = pdh_rejected_bear and close < h4_hlc3 and is_bearish
+bool bull_break = pdh_rejected_bull and close > h4_hlc3 and is_bullish
