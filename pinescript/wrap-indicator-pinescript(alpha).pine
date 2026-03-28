@@ -1,0 +1,31 @@
+//@version=6
+indicator("K Quant — Wrap Indicator [Alpha]", overlay=true,
+          max_lines_count=500, max_labels_count=500)
+
+// ═══════════════════════════════════════════════════════════
+// UDT DEFINITIONS
+// ═══════════════════════════════════════════════════════════
+
+//@type One HTF support/resistance level with its drawn objects
+type StructureLevel
+    string tf           // "Daily" | "4H" | "1H"
+    string direction    // "Support" | "Resistance"
+    float  price        // level price
+    int    startTime    // bar_time when level was formed (ms)
+    bool   mitigated    // true = already mitigated, skip updates
+    line   ln           // drawn line reference
+    label  lbl          // drawn label reference
+
+//@type OHLC + derived data fetched from one TF via request.security
+type PivotData
+    float high
+    float low
+    float close_
+    float hl2           // (high + low) / 2
+    float hlc3          // (high + low + close) / 3
+    float pp            // classic pivot = hlc3
+    float r1            // 2*PP - Low
+    float r2            // PP + (High - Low)
+    float s1            // 2*PP - High
+    float s2            // PP - (High - Low)
+    int   periodTime    // bar_time of the period that produced this data
