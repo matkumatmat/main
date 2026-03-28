@@ -1,0 +1,51 @@
+//@version=6
+indicator("K Quant — Confluence Oscillator", overlay=false)
+
+// ═══════════════════════════════════════════════════════════
+// INPUTS
+// ═══════════════════════════════════════════════════════════
+
+const string G_RSI = "RSI"
+int   rsi_period = input.int(1000,   "Period",             minval=14, maxval=2000, group=G_RSI)
+float rsi_ob     = input.float(70.0, "Overbought Level",   group=G_RSI)
+float rsi_os     = input.float(30.0, "Oversold Level",     group=G_RSI)
+color rsi_col    = input.color(#4CAF50, "Color",           group=G_RSI)
+
+const string G_MACD = "MACD"
+int   macd_fast     = input.int(12, "Fast Length",          minval=2, maxval=50,  group=G_MACD)
+int   macd_slow     = input.int(26, "Slow Length",          minval=2, maxval=200, group=G_MACD)
+int   macd_signal   = input.int(9,  "Signal Length",        minval=2, maxval=50,  group=G_MACD)
+color macd_line_col = input.color(#2196F3, "MACD Line Color",    group=G_MACD)
+color macd_sig_col  = input.color(#FF5252, "Signal Line Color",  group=G_MACD)
+color macd_up_col   = input.color(#4CAF50, "Histogram Up Color", group=G_MACD)
+color macd_dn_col   = input.color(#FF5252, "Histogram Down Color", group=G_MACD)
+
+const string G_MA = "MA(MACD)"
+int   ma_period = input.int(1, "Period", minval=1, maxval=200, group=G_MA)
+color ma_col    = input.color(#FFD700, "Color",              group=G_MA)
+
+// ═══════════════════════════════════════════════════════════
+// CALCULATIONS
+// ═══════════════════════════════════════════════════════════
+
+float rsi_val     = ta.rsi(close, rsi_period)
+float macd_line   = ta.ema(close, macd_fast) - ta.ema(close, macd_slow)
+float signal_line = ta.ema(macd_line, macd_signal)
+float histogram   = macd_line - signal_line
+float ma_macd     = ta.sma(macd_line, ma_period)
+
+// ═══════════════════════════════════════════════════════════
+// PLOTS
+// ═══════════════════════════════════════════════════════════
+
+// RSI
+plot(rsi_val, "RSI", color=rsi_col, linewidth=1)
+hline(rsi_ob, "OB",  color=color.new(color.gray, 50), linestyle=hline.style_dotted)
+hline(rsi_os, "OS",  color=color.new(color.gray, 50), linestyle=hline.style_dotted)
+hline(50,     "Mid", color=color.new(color.gray, 70), linestyle=hline.style_dotted)
+
+// MACD
+plot(histogram,   "Histogram", color=histogram >= 0 ? macd_up_col : macd_dn_col, style=plot.style_histogram, linewidth=2)
+plot(macd_line,   "MACD",      color=macd_line_col, linewidth=1)
+plot(signal_line, "Signal",    color=macd_sig_col,  linewidth=1)
+plot(ma_macd,     "MA(MACD)",  color=ma_col,        linewidth=1)
