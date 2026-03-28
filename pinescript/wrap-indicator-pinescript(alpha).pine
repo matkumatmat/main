@@ -61,3 +61,39 @@ bool showPivLbls = input.bool(true,    "Show Labels",       group=G_PIV)
 color ppCol      = input.color(#B0BEC5, "PP │ Res │ Sup",   inline="piv_col", group=G_PIV)
 color pivResCol  = input.color(#EF9A9A, "",                  inline="piv_col", group=G_PIV)
 color pivSupCol  = input.color(#A5D6A7, "",                  inline="piv_col", group=G_PIV)
+
+// ═══════════════════════════════════════════════════════════
+// MTF DATA FETCHING
+// ═══════════════════════════════════════════════════════════
+
+//@function Builds PivotData from the previous completed bar of requested TF.
+//          Must be called INSIDE request.security context.
+buildPivotData() =>
+    h     = high[1]
+    l     = low[1]
+    c     = close[1]
+    hl2_  = (h + l) / 2
+    hlc3_ = (h + l + c) / 3
+    PivotData.new(
+         high       = h,
+         low        = l,
+         close_     = c,
+         hl2        = hl2_,
+         hlc3       = hlc3_,
+         pp         = hlc3_,
+         r1         = 2.0 * hlc3_ - l,
+         r2         = hlc3_ + (h - l),
+         s1         = 2.0 * hlc3_ - h,
+         s2         = hlc3_ - (h - l),
+         periodTime = time[1]
+     )
+
+// Fetch previous period data — lookahead_on + [1] = previous confirmed candle, no repaint
+PivotData dailyData = request.security(syminfo.tickerid, "D",   buildPivotData(), lookahead=barmerge.lookahead_on)
+PivotData h4Data    = request.security(syminfo.tickerid, "240", buildPivotData(), lookahead=barmerge.lookahead_on)
+PivotData h1Data    = request.security(syminfo.tickerid, "60",  buildPivotData(), lookahead=barmerge.lookahead_on)
+
+// Detect when a new period starts on each TF
+bool newDailyBar = ta.change(request.security(syminfo.tickerid, "D",   time, lookahead=barmerge.lookahead_on)) != 0
+bool new4HBar    = ta.change(request.security(syminfo.tickerid, "240", time, lookahead=barmerge.lookahead_on)) != 0
+bool new1HBar    = ta.change(request.security(syminfo.tickerid, "60",  time, lookahead=barmerge.lookahead_on)) != 0
