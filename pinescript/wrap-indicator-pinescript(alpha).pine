@@ -199,9 +199,7 @@ if array.size(levels) > 0
             line.set_x2(lvl.ln, time)
             label.delete(lvl.lbl)
             lvl.mitigated := true
-        else if barstate.islast
-            // Move label to right edge only on the current (last) bar
-            label.set_x(lvl.lbl, time)
+        // Label stays fixed at startTime (formation bar) — scrolls with chart naturally
 
 // Memory management: prune old mitigated entries
 if array.size(levels) > 120
