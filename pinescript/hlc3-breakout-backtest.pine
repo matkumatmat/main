@@ -229,7 +229,7 @@ drawH4Line(float price, int startTs, int endTs, color col, string style_, string
               xloc=xloc.bar_time, style=label.style_label_left,
               color=color.new(color.black, 100), textcolor=col, size=size.tiny)
 
-if new_h4 and not na(h4_hlc3) and not na(h4_time)
+if new_h4 and not na(h4_hlc3) and not na(h4_time) and not na(h4_pdh) and not na(h4_pdl)
     drawH4Line(h4_hlc3, h4_time, time, color.yellow, "dotted", "HLC3")
     drawH4Line(h4_pdh,  h4_time, time, color.white,  "solid",  "PDH")
     drawH4Line(h4_pdl,  h4_time, time, color.white,  "solid",  "PDL")
