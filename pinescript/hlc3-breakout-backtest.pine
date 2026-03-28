@@ -1,0 +1,24 @@
+//@version=6
+strategy("K Quant — HLC3 Breakout Backtest", overlay=true,
+         pyramiding        = 2,
+         initial_capital   = 10000,
+         default_qty_type  = strategy.percent_of_equity,
+         default_qty_value = 50,
+         commission_type   = strategy.commission.percent,
+         commission_value  = 0.05,
+         slippage          = 1)
+
+// ═══════════════════════════════════════════════════════════
+// INPUTS
+// ═══════════════════════════════════════════════════════════
+
+const string G_TREND = "Trend Filter"
+int   pdh_window        = input.int(25,   "PDH Window (Daily bars)",  minval=5,   maxval=50,  group=G_TREND)
+float trend_thresh_pct  = input.float(50.0, "Majority Threshold %",   minval=30.0, maxval=80.0, step=5.0, group=G_TREND)
+
+const string G_TRADE = "Trade Settings"
+float sl_pct   = input.float(1.0, "SL % from HLC3", minval=0.1, maxval=5.0, step=0.1, group=G_TRADE)
+float rr_ratio = input.float(1.0, "RR Ratio",        minval=0.5, maxval=5.0, step=0.5, group=G_TRADE)
+
+const string G_VIS = "Visuals"
+bool show_bg = input.bool(true, "Show Context Background", group=G_VIS)
