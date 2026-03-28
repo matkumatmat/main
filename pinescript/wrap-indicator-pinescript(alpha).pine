@@ -29,3 +29,35 @@ type PivotData
     float s1            // 2*PP - High
     float s2            // PP - (High - Low)
     int   periodTime    // bar_time of the period that produced this data
+
+// ═══════════════════════════════════════════════════════════
+// INPUTS
+// ═══════════════════════════════════════════════════════════
+
+const string G_STRUCT = "MTF Structure"
+bool showDaily    = input.bool(true,    "Show Daily Levels",    group=G_STRUCT)
+bool show4H       = input.bool(true,    "Show 4H Levels",       group=G_STRUCT)
+bool show1H       = input.bool(true,    "Show 1H Levels",       group=G_STRUCT)
+color dailyResCol = input.color(#FF5252, "Daily  Res │ Sup",    inline="daily_col", group=G_STRUCT)
+color dailySupCol = input.color(#4CAF50, "",                    inline="daily_col", group=G_STRUCT)
+color h4ResCol    = input.color(#FF8A65, "4H     Res │ Sup",    inline="h4_col",    group=G_STRUCT)
+color h4SupCol    = input.color(#81C784, "",                    inline="h4_col",    group=G_STRUCT)
+color h1ResCol    = input.color(#FFD54F, "1H     Res │ Sup",    inline="h1_col",    group=G_STRUCT)
+color h1SupCol    = input.color(#4DD0E1, "",                    inline="h1_col",    group=G_STRUCT)
+int   structWidth = input.int(1,        "Line Width",           minval=1, maxval=4, group=G_STRUCT)
+
+const string G_MID = "Midpoints"
+bool showHL2   = input.bool(true,    "Show HL2",     group=G_MID)
+bool showHLC3  = input.bool(true,    "Show HLC3",    group=G_MID)
+bool midDaily  = input.bool(true,    "Daily",        inline="mid_tf", group=G_MID)
+bool mid4H     = input.bool(true,    "4H",           inline="mid_tf", group=G_MID)
+bool mid1H     = input.bool(false,   "1H",           inline="mid_tf", group=G_MID)
+color hl2Col   = input.color(#90CAF9, "HL2 │ HLC3",  inline="mid_col", group=G_MID)
+color hlc3Col  = input.color(#CE93D8, "",             inline="mid_col", group=G_MID)
+
+const string G_PIV = "Pivot Points"
+bool showPivots  = input.bool(true,    "Show Pivot Points", group=G_PIV)
+bool showPivLbls = input.bool(true,    "Show Labels",       group=G_PIV)
+color ppCol      = input.color(#B0BEC5, "PP │ Res │ Sup",   inline="piv_col", group=G_PIV)
+color pivResCol  = input.color(#EF9A9A, "",                  inline="piv_col", group=G_PIV)
+color pivSupCol  = input.color(#A5D6A7, "",                  inline="piv_col", group=G_PIV)
