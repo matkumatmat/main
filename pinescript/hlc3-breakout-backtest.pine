@@ -118,9 +118,11 @@ bool bull_break = pdh_rejected_bull and close > h4_hlc3 and is_bullish
 // ENTRY STATE
 // ═══════════════════════════════════════════════════════════
 
-var bool  entry1_active = false
-var float entry1_sl     = na
-var float setup_hlc3    = na
+var bool   entry1_active    = false
+var float  entry1_sl        = na
+var float  setup_hlc3       = na
+var bool   entry2_placed    = false   // guard: only place Entry 2 limit once
+var string setup_direction  = na      // "short" or "long", set at Entry 1
 
 // ═══════════════════════════════════════════════════════════
 // ENTRY 1 — MARKET ON BREAK
@@ -137,6 +139,7 @@ if bear_break and not bull_break and not entry1_active
     // Reset rejection flag — setup consumed
     pdh_rejected_bear  := false
     bear_rejection_bar := na
+    setup_direction    := "short"
 
 if bull_break and not bear_break and not entry1_active
     float sl = h4_hlc3 * (1.0 - sl_pct / 100.0)
@@ -148,52 +151,62 @@ if bull_break and not bear_break and not entry1_active
     setup_hlc3    := h4_hlc3
     pdh_rejected_bull  := false
     bull_rejection_bar := na
+    setup_direction    := "long"
 
 // ═══════════════════════════════════════════════════════════
-// ENTRY 2 — LIMIT ON RETRACE TO HLC3
+// ENTRY 2 — LIMIT ON RETRACE TO HLC3 (placed once per setup)
 // ═══════════════════════════════════════════════════════════
 
-// Place limit order the bar after Entry 1 fires (entry1_active just became true)
-// strategy.entry with limit= will queue the order and fill when price returns to level
-if entry1_active and not na(setup_hlc3)
+if entry1_active and not na(setup_hlc3) and not entry2_placed
     // Bearish: limit to re-enter short at HLC3 if price retraces up
-    if strategy.position_size < 0 or (strategy.opentrades > 0 and strategy.opentrades.entry_id(0) == "Short1")
+    if setup_direction == "short"
         float sl2 = setup_hlc3 * (1.0 + sl_pct / 100.0)
         float tp2 = setup_hlc3 - (sl2 - setup_hlc3) * rr_ratio
         strategy.entry("Short2", strategy.short, limit=setup_hlc3)
         strategy.exit("Exit2", from_entry="Short2", stop=sl2, limit=tp2)
+        entry2_placed := true
 
     // Bullish: limit to re-enter long at HLC3 if price retraces down
-    if strategy.position_size > 0 or (strategy.opentrades > 0 and strategy.opentrades.entry_id(0) == "Long1")
+    if setup_direction == "long"
         float sl2 = setup_hlc3 * (1.0 - sl_pct / 100.0)
         float tp2 = setup_hlc3 + (setup_hlc3 - sl2) * rr_ratio
         strategy.entry("Long2", strategy.long,  limit=setup_hlc3)
         strategy.exit("Exit2", from_entry="Long2", stop=sl2, limit=tp2)
+        entry2_placed := true
 
 // ═══════════════════════════════════════════════════════════
 // CANCEL LOGIC + STATE RESET
 // ═══════════════════════════════════════════════════════════
 
 // Cancel Entry 2 if: new H4 bar (reference changes) OR price invalidates setup
-bool bear_invalidated = entry1_active and not na(entry1_sl) and close > entry1_sl and strategy.position_size <= 0
-bool bull_invalidated = entry1_active and not na(entry1_sl) and close < entry1_sl and strategy.position_size >= 0
+// position_size == 0 (strictly flat) means no position in either direction
+bool bear_invalidated = entry1_active and not na(entry1_sl) and close > entry1_sl and strategy.position_size == 0
+bool bull_invalidated = entry1_active and not na(entry1_sl) and close < entry1_sl and strategy.position_size == 0
 
+// Trigger 1: new H4 bar — reference levels changed, setup is stale
 if new_h4 and entry1_active
     strategy.cancel("Short2")
     strategy.cancel("Long2")
-    entry1_active := false
-    entry1_sl     := na
-    setup_hlc3    := na
+    entry1_active   := false
+    entry1_sl       := na
+    setup_hlc3      := na
+    entry2_placed   := false
+    setup_direction := na
 
+// Trigger 2: price invalidation — close broke through SL with no position
 if bear_invalidated or bull_invalidated
     strategy.cancel("Short2")
     strategy.cancel("Long2")
-    entry1_active := false
-    entry1_sl     := na
-    setup_hlc3    := na
+    entry1_active   := false
+    entry1_sl       := na
+    setup_hlc3      := na
+    entry2_placed   := false
+    setup_direction := na
 
-// Reset entry1_active when both positions are fully closed
+// Trigger 3: both positions fully closed (profitable exits)
 if entry1_active and strategy.opentrades == 0 and strategy.position_size == 0
-    entry1_active := false
-    entry1_sl     := na
-    setup_hlc3    := na
+    entry1_active   := false
+    entry1_sl       := na
+    setup_hlc3      := na
+    entry2_placed   := false
+    setup_direction := na
