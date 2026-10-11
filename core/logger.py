@@ -10,7 +10,6 @@ from typing import Any
 import structlog
 from structlog.typing import EventDict, WrappedLogger
 
-
 def add_app_context(logger: WrappedLogger, method_name: str, event_dict: EventDict) -> EventDict:
     """Add application-specific context to all log entries."""
     event_dict["app"] = "k-quant-engine"

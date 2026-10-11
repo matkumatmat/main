@@ -4,11 +4,10 @@ MSS Analyzer - Market Structure Shift detection (MODULAR).
 CRITICAL: MSS is SEPARATE from BOS and CHoCH analyzers!
 User requirement: "BOS, CHOCH, MSS ini harus modular smuaaa coyyy"
 
-MSS = Strong confirmation of trend reversal (stronger than CHoCH).
+MSS = Confirmed reversal (break + new structure formation).
 """
 
 import pandas as pd
-import numpy as np
 from typing import List, Dict, Any
 
 from domain.analyzer.base_analyzer import BaseAnalyzer
@@ -19,24 +18,17 @@ class MSSAnalyzer(BaseAnalyzer):
     Detect Market Structure Shift (MSS) events.
 
     MSS is a stronger form of CHoCH that confirms trend reversal:
-    - Bullish MSS: Price breaks above previous high AND creates new HL (confirmed uptrend)
-    - Bearish MSS: Price breaks below previous low AND creates new LH (confirmed downtrend)
-
-    Difference from CHoCH:
-    - CHoCH = Initial reversal signal (break of counter-trend structure)
-    - MSS = Confirmed reversal (break + new structure formation)
+    - Bullish MSS: Price breaks above previous Lower High AND creates a Higher Low.
+    - Bearish MSS: Price breaks below previous Higher Low AND creates a Lower High.
 
     Output format:
     [
         {
-            'type': 'bullish_mss',       # 'bullish_mss' or 'bearish_mss'
-            'ts': pd.Timestamp,          # MSS timestamp
-            'price': 65500.0,            # Break price
-            'structure_broken': 65300.0, # Structure level broken
-            'structure_type': 'minor',   # 'minor' or 'major'
-            'candle_index': 42,          # DataFrame index
-            'previous_trend': 'downtrend', # Trend before MSS
-            'confirmed': True            # Structure formation confirmed
+            'type': 'bullish_mss',       
+            'start_ts': pd.Timestamp,    # Titik struktur yang di-break
+            'end_ts': pd.Timestamp,      # Waktu saat di-break (garis putus-putus stop di sini)
+            'price': 65500.0,            
+            'direction': 'bullish'
         },
         ...
     ]
@@ -44,180 +36,123 @@ class MSSAnalyzer(BaseAnalyzer):
 
     def __init__(
         self,
-        use_close: bool = True,
-        min_break_pips: float = 0,
-        detect_minor: bool = True,
-        detect_major: bool = True,
-        require_confirmation: bool = True
+        pivot_window: int = 5,
+        use_close: bool = True
     ):
-        """
-        Initialize MSSAnalyzer.
-
-        Args:
-            use_close: Use close price for break confirmation (default: True)
-            min_break_pips: Minimum pips beyond structure for valid break (default: 0)
-            detect_minor: Detect MSS on minor structure (default: True)
-            detect_major: Detect MSS on major structure (default: True)
-            require_confirmation: Require new structure formation for MSS (default: True)
-                                 If False, MSS = CHoCH
-        """
+        self.pivot_window = pivot_window
         self.use_close = use_close
-        self.min_break_pips = min_break_pips
-        self.detect_minor = detect_minor
-        self.detect_major = detect_major
-        self.require_confirmation = require_confirmation
 
         config = {
-            'use_close': use_close,
-            'min_break_pips': min_break_pips,
-            'detect_minor': detect_minor,
-            'detect_major': detect_major,
-            'require_confirmation': require_confirmation
+            'pivot_window': pivot_window,
+            'use_close': use_close
         }
         super().__init__(**config)
 
-    def analyze(self, df: pd.DataFrame, swing_points: List[Dict[str, Any]] = None) -> List[Dict[str, Any]]:
-        """
-        Detect MSS events from swing points.
-
-        Args:
-            df: Processed DataFrame with OHLCV data
-            swing_points: List of swing points from SwingPointAnalyzer (required)
-
-        Returns:
-            List of MSS events with coordinates
-        """
+    def analyze(self, df: pd.DataFrame) -> List[Dict[str, Any]]:
         self._log_analysis_start(df)
 
-        # Validate required columns
         required = ['high', 'low', 'close', 'ts']
         self._validate_required_columns(df, required)
 
-        if not swing_points:
-            self._log_warning("MSS analyzer requires swing points - returning empty")
-            return []
-
-        events = self._detect_mss_from_swings(df, swing_points)
-
-        # Sort by timestamp
-        events = sorted(events, key=lambda x: x['ts'])
-
-        self._log_analysis_complete(
-            events,
-            bullish_mss=len([e for e in events if e['type'] == 'bullish_mss']),
-            bearish_mss=len([e for e in events if e['type'] == 'bearish_mss'])
-        )
-
-        return events
-
-    def _detect_mss_from_swings(
-        self,
-        df: pd.DataFrame,
-        swing_points: List[Dict[str, Any]]
-    ) -> List[Dict[str, Any]]:
-        """Detect MSS using swing points from SwingPointAnalyzer."""
         events = []
+        df_len = len(df)
+        
+        current_trend = None 
+        
+        # Tracking swings
+        last_lower_high = None 
+        last_higher_low = None 
+        
+        # State khusus MSS: nunggu konfirmasi swing baru
+        pending_bullish_mss = None # Nyimpen LH yang udah di-break (nunggu HL)
+        pending_bearish_mss = None # Nyimpen HL yang udah di-break (nunggu LH)
 
-        # Filter swings by structure level
-        swings = [
-            s for s in swing_points
-            if (s['structure_level'] == 'minor' and self.detect_minor) or
-               (s['structure_level'] == 'major' and self.detect_major)
-        ]
+        for i in range(df_len):
+            current_ts = df['ts'].iloc[i]
+            current_close = df['close'].iloc[i]
+            current_high = df['high'].iloc[i]
+            current_low = df['low'].iloc[i]
 
-        if not swings:
-            return events
+            # --- 1. DETEKSI SWING PIVOT ---
+            check_idx = i - self.pivot_window
+            is_pivot_high = False
+            is_pivot_low = False
+            
+            if check_idx >= self.pivot_window:
+                is_pivot_high = True
+                is_pivot_low = True
+                
+                check_high = df['high'].iloc[check_idx]
+                check_low = df['low'].iloc[check_idx]
+                
+                for j in range(check_idx - self.pivot_window, check_idx + self.pivot_window + 1):
+                    if j != check_idx:
+                        if df['high'].iloc[j] > check_high:
+                            is_pivot_high = False
+                        if df['low'].iloc[j] < check_low:
+                            is_pivot_low = False
+                
+                # --- UPDATE STATE & CEK KONFIRMASI MSS ---
+                if is_pivot_high:
+                    if current_trend == 'downtrend' or current_trend is None:
+                        last_lower_high = {'ts': df['ts'].iloc[check_idx], 'price': check_high}
+                        current_trend = 'downtrend'
+                    
+                    # Konfirmasi Bearish MSS: Terbentuk Lower High setelah HL di-break
+                    if pending_bearish_mss is not None:
+                        if check_high < pending_bearish_mss['price']: # Validasi ini beneran Lower High
+                             events.append(pending_bearish_mss['event'])
+                        pending_bearish_mss = None # Reset state
 
-        # Sort swings by index
-        swings = sorted(swings, key=lambda x: x['index'])
+                if is_pivot_low:
+                    if current_trend == 'uptrend' or current_trend is None:
+                        last_higher_low = {'ts': df['ts'].iloc[check_idx], 'price': check_low}
+                        current_trend = 'uptrend'
+                        
+                    # Konfirmasi Bullish MSS: Terbentuk Higher Low setelah LH di-break
+                    if pending_bullish_mss is not None:
+                        if check_low > pending_bullish_mss['price']: # Validasi ini beneran Higher Low
+                            events.append(pending_bullish_mss['event'])
+                        pending_bullish_mss = None # Reset state
 
-        # Track trend, pending MSS, and structure per level
-        trends = {'minor': None, 'major': None}
-        pending_mss = {'minor': None, 'major': None}  # Waiting for confirmation
 
-        for swing in swings:
-            level = swing['structure_level']
-            swing_type = swing['type']
-            current_trend = trends[level]
+            # --- 2. CEK PENEMBUSAN (POTENSI MSS) ---
+            break_price_up = current_close if self.use_close else current_high
+            break_price_down = current_close if self.use_close else current_low
 
-            # Bullish MSS detection
-            if current_trend == 'downtrend' and swing_type in ['HH', 'High']:
-                # Price broke above - potential bullish MSS
-                if self.require_confirmation:
-                    # Store as pending - wait for HL confirmation
-                    pending_mss[level] = {
-                        'type': 'bullish_mss',
-                        'ts': swing['ts'],
-                        'price': swing['price'],
-                        'structure_broken': swing['price'],
-                        'structure_type': level,
-                        'candle_index': swing['index'],
-                        'previous_trend': 'downtrend',
-                        'confirmed': False
+            # Potensi Bullish MSS (Nembus Lower High saat Downtrend)
+            if current_trend == 'downtrend' and last_lower_high is not None:
+                if break_price_up > last_lower_high['price']:
+                    # Jangan langsung emit, simpen sebagai pending buat nunggu konfirmasi HL
+                    pending_bullish_mss = {
+                        'price': last_lower_high['price'], # Harga LH yang di break (buat acuan konfirmasi HL harus di atas ini? Opsional, tapi SMC ketat minta HL > LH_lama)
+                        'event': {
+                            'type': 'bullish_mss',
+                            'start_ts': last_lower_high['ts'],
+                            'end_ts': current_ts, # Titik break
+                            'price': last_lower_high['price'],
+                            'direction': 'bullish'
+                        }
                     }
-                else:
-                    # Immediate MSS without confirmation
-                    events.append({
-                        'type': 'bullish_mss',
-                        'ts': swing['ts'],
-                        'price': swing['price'],
-                        'structure_broken': swing['price'],
-                        'structure_type': level,
-                        'candle_index': swing['index'],
-                        'previous_trend': 'downtrend',
-                        'confirmed': False
-                    })
-                    trends[level] = 'uptrend'
+                    current_trend = 'uptrend' # Asumsi trend berubah
+                    last_lower_high = None
 
-            # Confirm pending bullish MSS with HL
-            elif pending_mss[level] and pending_mss[level]['type'] == 'bullish_mss' and swing_type == 'HL':
-                # HL formed - confirm bullish MSS
-                pending_mss[level]['confirmed'] = True
-                events.append(pending_mss[level])
-                pending_mss[level] = None
-                trends[level] = 'uptrend'
-
-            # Bearish MSS detection
-            elif current_trend == 'uptrend' and swing_type in ['LL', 'Low']:
-                # Price broke below - potential bearish MSS
-                if self.require_confirmation:
-                    # Store as pending - wait for LH confirmation
-                    pending_mss[level] = {
-                        'type': 'bearish_mss',
-                        'ts': swing['ts'],
-                        'price': swing['price'],
-                        'structure_broken': swing['price'],
-                        'structure_type': level,
-                        'candle_index': swing['index'],
-                        'previous_trend': 'uptrend',
-                        'confirmed': False
+            # Potensi Bearish MSS (Nembus Higher Low saat Uptrend)
+            elif current_trend == 'uptrend' and last_higher_low is not None:
+                if break_price_down < last_higher_low['price']:
+                    # Simpen sebagai pending
+                    pending_bearish_mss = {
+                         'price': last_higher_low['price'],
+                         'event': {
+                            'type': 'bearish_mss',
+                            'start_ts': last_higher_low['ts'],
+                            'end_ts': current_ts,
+                            'price': last_higher_low['price'],
+                            'direction': 'bearish'
+                        }
                     }
-                else:
-                    # Immediate MSS without confirmation
-                    events.append({
-                        'type': 'bearish_mss',
-                        'ts': swing['ts'],
-                        'price': swing['price'],
-                        'structure_broken': swing['price'],
-                        'structure_type': level,
-                        'candle_index': swing['index'],
-                        'previous_trend': 'uptrend',
-                        'confirmed': False
-                    })
-                    trends[level] = 'downtrend'
+                    current_trend = 'downtrend'
+                    last_higher_low = None
 
-            # Confirm pending bearish MSS with LH
-            elif pending_mss[level] and pending_mss[level]['type'] == 'bearish_mss' and swing_type == 'LH':
-                # LH formed - confirm bearish MSS
-                pending_mss[level]['confirmed'] = True
-                events.append(pending_mss[level])
-                pending_mss[level] = None
-                trends[level] = 'downtrend'
-
-            # Update trend from clear swing patterns
-            if swing_type == 'HH':
-                trends[level] = 'uptrend'
-            elif swing_type == 'LL':
-                trends[level] = 'downtrend'
-
+        self._log_analysis_complete(events)
         return events

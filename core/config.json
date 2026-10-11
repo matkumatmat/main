@@ -1,5 +1,5 @@
 {
-  "DATA_PATH": "domain/data/data.csv",
+  "DATA_PATH": "domain/data/btc_4.csv",
   "TIMEZONE": "America/New_York",
   "LOG_LEVEL": "INFO",
   "JSON_LOGS": null,

@@ -1,40 +1,43 @@
-RAPORT VISUALIZER MOCK-UP LU (Skor 1-10)
+aku butuh bantuan script / shell script lah yaa bash script. atauu prefer python??? python lah okee
+jadiii gini, 
 
-    StructureOverlay.png (Skor: 5/10)
-    Teks HH, HL, LL-nya pada melayang kaga jelas atau malah nabrak body candle. Harusnya nempel rapi di ujung wick, tapi ini karena koordinat ngasal, kesannya swing-nya cacat.
+curl dari 
+curl 'https://www.forexfactory.com/calendar?day=mar31.2026' \
+  --compressed \
+  -H 'User-Agent: Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0' \
+  -H 'Accept: text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8' \
+  -H 'Accept-Language: en-US,en;q=0.5' \
+  -H 'Accept-Encoding: gzip, deflate, br, zstd' \
+  -H 'Referer: https://www.forexfactory.com/calendar?day=mar31.2026' \
+  -H 'Connection: keep-alive' \
+  -H 'Cookie: fflastvisit=1774807071; fflastactivity=0; ffsettingshash=982a38de8105d09c4ea1424d111bfdd2; fftab-history=calendar%2Cnews%2Cmarket%2Ctrades%2Cbroker%2Cindex; auth_user=2bf1efa626c066d43d9638406a923b682bde476500e2bc6157315c7a49585ae6%3A9554442774876ca078eba72a6083b228fcc86cd9cad3e9b503de998df9cfbc12; __cf_bm=6Hx7sGX4nh3b.g8EhMRxoNxJyLJrpAKK0kLlh7sF29I-1774807976.1935744-1.0.1.1-1.j33aRo5YtRbAvh3WNlzpGByvfTACZeBp753OW.Xo82xQ6YJUWGkLcp6ZuzpgoV54b9oc._6IZZawQCpYW2n5R_P2dh8v6dnKCpsztMfcplxDfewN59YXoomGwa.NXW6ypRfZUy_o6PlLX4OC591Q; cf_clearance=tbkFwIh_48ZbWnn.80H5m7d7bGzofLcilb_O0TjombY-1774807976-1.2.1.1-IQabpNxTumnutnMIye9AHJhVqm2L_dCdijwsh5pvTeUa5DuwEpifP7Wtn5TJ7qammFutQpr4bQHhlqxHzAXZiXjpnjx.f_rn6Q8XQrZmJ0c_qHFcSrnUQ7p0jRV1bdYyxTqA9DN.0qg6x6FLxYD0cMxQYre1mXF01v.BcgIUP7Agd_Q7C6x2GMrkYhDlvaX5bePwrn3E.URAcp7Hjt8fPU8snWmY18g3.ntspkwLE6Y; _ga_QFGG4THJR2=GS2.1.s1774807073$o1$g1$t1774808576$j46$l0$h0; _ga=GA1.2.314933095.1774807073; _gid=GA1.2.1346122548.1774807073; _hjSessionUser_3279922=eyJpZCI6IjM2OWZhNTVkLTkwNjQtNTBiNS05ZDFiLTA5NzI4ZjgzMzdjOSIsImNyZWF0ZWQiOjE3NzQ4MDcwNzM0NzAsImV4aXN0aW5nIjp0cnVlfQ==; _hjSession_3279922=eyJpZCI6Ijg1M2VlMjg5LTU0NGEtNGJmNS1iMjc5LTRiMzYyZjdlNGE4MyIsImMiOjE3NzQ4MDcwNzM0NzEsInMiOjAsInIiOjAsInNiIjowLCJzciI6MCwic2UiOjAsImZzIjoxLCJzcCI6MX0=; _hjHasCachedUserAttributes=true; __gads=ID=892a9eb671b6ca51:T=1774807073:RT=1774808395:S=ALNI_MYbW1bneKKpDPGGHkGz6YGRjhzTNg; __gpi=UID=00001233778dafe2:T=1774807073:RT=1774808395:S=ALNI_MYsGAe5VFCbZMN07UiAJi79E7_DOg; ffadon=1; __eoi=ID=461614df75e0b3f0:T=1774807073:RT=1774808395:S=AA-AfjaETYc5GaPnRHDgLdX9KXIz; sessions_live=1; _gat_gtag_UA_3311429_1=1' \
+  -H 'Upgrade-Insecure-Requests: 1' \
+  -H 'Sec-Fetch-Dest: document' \
+  -H 'Sec-Fetch-Mode: navigate' \
+  -H 'Sec-Fetch-Site: same-origin' \
+  -H 'Sec-Fetch-User: ?1' \
+  -H 'Priority: u=0, i' \
+  -H 'Pragma: no-cache' \
+  -H 'Cache-Control: no-cache' \
+  -H 'TE: trailers'
 
-    BOSOverlay.png (Skor: 6/10)
-    Garis putus-putus BOS sama CHoCH-nya ditarik dari titik antah berantah nembus candle secara brutal kaga ngikutin high/low yang logis.
 
-    ImbalanceOverlay.png (Skor: 6.5/10)
-    Kotak FVG-nya lumayan kebentuk (lu udah bener pake BoxComponent), TAPI posisinya ngawur. Ada kotak FVG yang malah nutupin 5 candle penuh padahal FVG itu ruang kosong antar wick. Opacity-nya juga bikin sakit mata kalo numpuk.
+dengan hasil gini
 
-    OBOverlay.png (Skor: 6/10)
-    Kotak Order Block-nya segede gaban. Bukannya nandain 1 candle terakhir, ini malah ngeblok area yang kaga nyambung. Z-index-nya bikin candle di belakangnya agak kerendem.
+</script> <div class="device">
+window.calendarComponentStates[1] = {
+days:...
+defaultSearchSuggestions...
+subscriptionsReady...
+};
+</script> <div class="device">
+window.calendarComponentStates[1] = {
+days:...
+defaultSearchSuggestions...
+subscriptionsReady...
+};
 
-    LiquidityOverlay.png (Skor: 7/10)
-    Tanda Liquidity Sweep atau garis EQH/EQL-nya muncul di tengah-tengah tren, bukan di pucuk atau dasar. Komponen marker-nya udah jalan, tapi penempatannya lawak.
 
-    FibonacciOverlay.png (Skor: 4/10)
-    Ini paling bikin pusing. Garis pelangi Fibo ditarik kaga dari swing high ke swing low, malah ditarik lurus sembarangan. Level 0.618-nya nangkring kaga ada faedahnya di tengah noise.
+ntarrr bentuk data nya aku kasih deh, ini gabisa soalnya terlalu banyak karakter. nahh tadi tuh aku coba pake curl, perlu 3-5 kali nyoba jalanin, baru muncul gitu. makanya mungkin bisa pake try: timeout 1 menit. 
 
-    SessionOverlay.png (Skor: 7.5/10)
-    Ini lumayan mendingan. Kotak background buat Sesi Asia/London keliatan, tapi karena mock data-nya ngasal ngasih jam, sesinya jadi tumpang tindih aneh sama pergerakan harga.
-
-    KillzoneOverlay.png (Skor: 7/10)
-    Sama kayak sesi, warna kotaknya udah bener di- render ke background, tapi waktunya kaga sinkron sama volatility spike yang biasa ada di Killzone asli.
-
-    PremiumDiscountOverlay.png (Skor: 6.5/10)
-    Area atas bawahnya ke-blok warna, tapi garis EQ (0.5) nya motong chart di tempat yang kaga ada relevansinya sama sekali sama range harga.
-
-    VolumeOverlay.png (Skor: 5.5/10)
-    Kalau naruh Volume Profile (POC) di sumbu Y (kanan/kiri), ini pasti nutupin candle kalau scaling-nya kaga pas. Keliatan berantakan banget.
-
-    ORBOverlay.png (Skor: 6.5/10)
-    Garis Opening Range Breakout-nya lurus mendatar kaku, kaga sinkron sama 15 menit pertama sesi buka.
-
-    DivergenceOverlay.png (Skor: 4/10)
-    Garis miring yang harusnya ngehubungin 2 lembah harga malah nancep kaga karuan. Keliatan banget ini murni garis buatan (mock) yang kaga ngebaca indikator RSI/MACD di bawahnya.
-
-    PatternOverlay.png (Skor: 5/10)
-    Teks "Turtle Soup" tau-tau nongol padahal kaga ada stop hunt atau sweep sama sekali di candle itu.
+bisa cli tanggal nya, kalo cookie kayanya static deh. tapi bisa di override dengan baca cookies.txt, nanti aku tinggal copas aja curl cookie ke cookies.txt, tapi by default pake yang ada dari aku attach 

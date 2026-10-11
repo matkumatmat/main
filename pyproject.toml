@@ -9,7 +9,11 @@ license = {text = "mit"}
 readme = "README.md"
 requires-python = "3.13.11"
 dependencies = [
-    "plotly (>=6.6.0,<7.0.0)"
+    "plotly (>=6.6.0,<7.0.0)",
+    "websocket-client (>=1.9.0,<2.0.0)",
+    "nbformat (>=5.10.4,<6.0.0)",
+    "requests (>=2.33.0,<3.0.0)",
+    "chompjs (>=1.4.0,<2.0.0)"
 ]
 
 [dependency-groups]
@@ -19,7 +23,8 @@ dev = [
     "pandas (>=3.0.1,<4.0.0)",
     "openpyxl (>=3.1.5,<4.0.0)",
     "plotly (>=6.6.0,<7.0.0)",
-    "structlog (>=24.1.0,<25.0.0)"
+    "structlog (>=24.1.0,<25.0.0)",
+    "ipykernel (>=7.2.0,<8.0.0)"
 ]
 
 

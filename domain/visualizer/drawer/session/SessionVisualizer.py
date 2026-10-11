@@ -61,20 +61,7 @@ class SessionVisualizer(BaseVisualizer):
     ) -> go.Figure:
         """
         Render session boxes on figure.
-
-        Args:
-            fig: Plotly Figure object
-            events: Session events from SessionRangeAnalyzer
-            sessions_filter: List of session names to render (None = all)
-            show_labels: Show session name labels (default: True)
-            box_opacity: Box fill opacity (default: 0.2)
-            border_width: Border width in pixels (default: 2)
-            row: Subplot row (default: 1)
-            col: Subplot col (default: 1)
-            **kwargs: Additional override parameters
-
-        Returns:
-            Modified Figure object with session boxes rendered
+        ...
         """
         self._log_render_start(
             events,
@@ -121,22 +108,27 @@ class SessionVisualizer(BaseVisualizer):
                 col=col
             )
 
-            # Render label if enabled
+            # Render label if enabled (MODIFIKASI DI SINI BOS)
             if show_labels:
                 label_text = self._build_label_text(session_name, is_cbdr, event)
+                
+                # Cari titik koordinat paling tengah dari box
                 mid_y = (high + low) / 2
+                # Karena ts itu Timestamp, lu cari selisihnya terus bagi dua
+                mid_x = start_ts + (end_ts - start_ts) / 2
 
                 fig = self.label.draw(
                     fig=fig,
-                    x=start_ts,
-                    y=mid_y,
+                    x=mid_x,          # X di tengah
+                    y=mid_y,          # Y di tengah
                     text=label_text,
                     color=line_color,
-                    font_size=10,
+                    font_size=24,     # Gedein ukuran fontnya (lu atur aja sendiri kalau kurang gede)
                     font_family='Arial',
-                    xanchor='left',
-                    xshift=5,
-                    opacity=0.8,
+                    xanchor='center', # Pastiin jangkar X di tengah
+                    yanchor='middle', # Pastiin jangkar Y di tengah
+                    textangle=-45,    # Ini yang bikin miring! Pake minus biar miring dari kiri bawah ke kanan atas
+                    opacity=0.5,      # Opacity gw tipisin biar ga nutupin candle terlalu parah
                     row=row,
                     col=col
                 )
@@ -146,6 +138,7 @@ class SessionVisualizer(BaseVisualizer):
         self._log_render_complete(rendered_count)
 
         return fig
+
 
     def _extract_rgb_from_rgba(self, rgba_color: str) -> str:
         """

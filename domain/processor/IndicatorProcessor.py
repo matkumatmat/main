@@ -33,3 +33,4 @@ class IndicatorProcessor:
 
         print("Indikator RSI, BB (StdDev), dan Volume MA berhasil disuntik ke DataFrame.")
         return df_res
+        

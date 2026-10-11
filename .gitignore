@@ -205,3 +205,27 @@ cython_debug/
 marimo/_static/
 marimo/_lsp/
 __marimo__/
+
+# TRADING local state — never commit (cookies hold session auth)
+cookies.txt
+**/cookies.txt
+*creds*
+*credential*
+*secret*
+*.pem
+*.key
+.env.*
+
+# market data snapshots (regenerable, heavy)
+*.csv
+*.pdf
+ff_data_*.json
+
+# agent activity + editor state
+.claude/
+.agents/
+.opencode/
+.vscode/
+.idea/
+.DS_Store
+activity.log

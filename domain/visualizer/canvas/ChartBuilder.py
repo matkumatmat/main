@@ -52,6 +52,7 @@ class ChartBuilder(BaseCanvas):
         title: str = "Price Chart",
         height: int = 800,
         show_volume: bool = True,
+        show_vwap: bool = True,
         start_ts: Optional[pd.Timestamp] = None,
         end_ts: Optional[pd.Timestamp] = None,
         session: Optional[str] = None,
@@ -65,6 +66,7 @@ class ChartBuilder(BaseCanvas):
             title: Chart title
             height: Chart height in pixels (default: 800)
             show_volume: Show volume subplot (default: True)
+            show_vwap: Show VWAP line on price chart (default: True, requires 'vwap' column)
             start_ts: Filter start time (for session/daily reports)
             end_ts: Filter end time
             session: Filter by session name ('asia', 'london', 'ny', 'sydney')
@@ -80,6 +82,7 @@ class ChartBuilder(BaseCanvas):
             timeframe=timeframe
         )
         self.show_volume = show_volume
+        self.show_vwap = show_vwap
         self._original_df = df.copy()  # Keep original for re-zooming
 
         # Validate required columns
@@ -220,6 +223,82 @@ class ChartBuilder(BaseCanvas):
             row=1, col=1
         )
 
+        # Add VWAP line and bands (if enabled and vwap column exists)
+        if self.show_vwap and 'vwap' in self.df.columns:
+            # Add VWAP center line
+            fig.add_trace(
+                go.Scatter(
+                    x=self.df['ts'],
+                    y=self.df['vwap'],
+                    name='VWAP',
+                    line=dict(color='rgba(255, 255, 0, 0.9)', width=2, dash='solid'),
+                    mode='lines',
+                    showlegend=True
+                ),
+                row=1, col=1
+            )
+
+            # Add VWAP bands if they exist
+            # Band 1 (1 std dev)
+            if 'vwap_upper_1' in self.df.columns and 'vwap_lower_1' in self.df.columns:
+                # Upper band 1
+                fig.add_trace(
+                    go.Scatter(
+                        x=self.df['ts'],
+                        y=self.df['vwap_upper_1'],
+                        name='VWAP +1σ',
+                        line=dict(color='rgba(255, 255, 0, 0.3)', width=1, dash='dot'),
+                        mode='lines',
+                        showlegend=False,
+                        hoverinfo='skip'
+                    ),
+                    row=1, col=1
+                )
+                # Lower band 1
+                fig.add_trace(
+                    go.Scatter(
+                        x=self.df['ts'],
+                        y=self.df['vwap_lower_1'],
+                        name='VWAP -1σ',
+                        line=dict(color='rgba(255, 255, 0, 0.3)', width=1, dash='dot'),
+                        mode='lines',
+                        fill='tonexty',  # Fill between upper and lower
+                        fillcolor='rgba(255, 255, 0, 0.1)',
+                        showlegend=False,
+                        hoverinfo='skip'
+                    ),
+                    row=1, col=1
+                )
+
+            # Band 2 (2 std dev)
+            if 'vwap_upper_2' in self.df.columns and 'vwap_lower_2' in self.df.columns:
+                # Upper band 2
+                fig.add_trace(
+                    go.Scatter(
+                        x=self.df['ts'],
+                        y=self.df['vwap_upper_2'],
+                        name='VWAP +2σ',
+                        line=dict(color='rgba(255, 255, 0, 0.2)', width=1, dash='dash'),
+                        mode='lines',
+                        showlegend=False,
+                        hoverinfo='skip'
+                    ),
+                    row=1, col=1
+                )
+                # Lower band 2
+                fig.add_trace(
+                    go.Scatter(
+                        x=self.df['ts'],
+                        y=self.df['vwap_lower_2'],
+                        name='VWAP -2σ',
+                        line=dict(color='rgba(255, 255, 0, 0.2)', width=1, dash='dash'),
+                        mode='lines',
+                        showlegend=False,
+                        hoverinfo='skip'
+                    ),
+                    row=1, col=1
+                )
+
         # Add volume bars (if enabled and volume column exists)
         if self.show_volume and 'volume' in self.df.columns:
             # Color bars based on price direction
@@ -281,7 +360,28 @@ class ChartBuilder(BaseCanvas):
         xaxis_row = 2 if self.show_volume else 1
         fig.update_xaxes(title_text="Time", row=xaxis_row, col=1)
 
-        return fig
+        # PAKSA ZOOM DAN AUTO-SCALE Y-AXIS BIAR KAGA GEPENG
+        if self.start_ts is not None and self.end_ts is not None:
+            # 1. Kunci sumbu X
+            fig.update_xaxes(range=[self.start_ts, self.end_ts])
+            
+            # 2. Cari data spesifik di range zoom (Bypass _filter_by_time lu yang ampas)
+            mask = (self._original_df['ts'] >= self.start_ts) & (self._original_df['ts'] <= self.end_ts)
+            zoom_df = self._original_df[mask]
+            
+            # 3. Kunci sumbu Y (Harga dan Volume) pake lokal min/max
+            if not zoom_df.empty:
+                y_min = zoom_df['low'].min()
+                y_max = zoom_df['high'].max()
+                y_pad = (y_max - y_min) * 0.1 # Kasih nafas 10% atas bawah
+                fig.update_yaxes(range=[y_min - y_pad, y_max + y_pad], row=1, col=1)
+                
+                # Biar volume di bawah juga rapi kaga ikutan rata
+                if self.show_volume and 'volume' in zoom_df.columns:
+                    v_max = zoom_df['volume'].max()
+                    fig.update_yaxes(range=[0, v_max * 1.2], row=2, col=1)
+
+        return fig     
 
     def add_annotation(
         self,

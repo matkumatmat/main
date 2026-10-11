@@ -1,12 +1,11 @@
 """
 Power of 3 (PO3) Analyzer - Accumulation, Manipulation, Distribution phases.
 
-Detects the ICT Power of 3 pattern at SESSION LEVEL:
-- Accumulation: First 1-2 hours of session (consolidation)
-- Manipulation: Fake breakout from accumulation range
-- Distribution: True move in opposite direction
-
-NO RESAMPLING - works directly on raw data using TIME-BASED detection.
+Detects the ICT Power of 3 pattern at SESSION LEVEL.
+Uses a HYBRID logic:
+1. Time-based baseline (defines the initial accumulation range).
+2. Dynamic price-action breakout detection to define phase transitions.
+Guarantees seamless, chunky visualization boxes that respect market structure!
 """
 
 import pandas as pd
@@ -19,34 +18,17 @@ from domain.analyzer.base_analyzer import BaseAnalyzer
 
 class PowerOf3Analyzer(BaseAnalyzer):
     """
-    Detect Power of 3 (PO3) pattern phases at SESSION level.
-
-    Time-based detection (not bar-based):
-    - Accumulation: First accumulation_hours of session
-    - Manipulation: Next manipulation_hours after accumulation
-    - Distribution: Remaining session time
-
-    Works directly on raw timeframe data without resampling.
+    Detect Power of 3 (PO3) pattern phases at SESSION level (Hybrid Logic).
     """
 
     def __init__(
         self,
         accumulation_hours: float = 1.5,
-        manipulation_hours: float = 1.0,
+        manipulation_hours: float = 1.0, # Not strictly used in hybrid, kept for config compatibility
         max_accumulation_range_pct: float = 0.8,
         min_distribution_pct: float = 0.3,
         session_based: bool = True
     ):
-        """
-        Initialize PowerOf3Analyzer.
-
-        Args:
-            accumulation_hours: Hours for accumulation phase (default: 1.5)
-            manipulation_hours: Hours for manipulation phase (default: 1.0)
-            max_accumulation_range_pct: Max accumulation range as % of price (default: 0.8%)
-            min_distribution_pct: Min distribution move as % of price (default: 0.3%)
-            session_based: Detect per session or daily (default: True)
-        """
         self.accumulation_hours = accumulation_hours
         self.manipulation_hours = manipulation_hours
         self.max_accumulation_range_pct = max_accumulation_range_pct
@@ -63,15 +45,6 @@ class PowerOf3Analyzer(BaseAnalyzer):
         super().__init__(**config)
 
     def analyze(self, df: pd.DataFrame) -> List[Dict[str, Any]]:
-        """
-        Detect Power of 3 patterns using TIME-BASED detection.
-
-        Args:
-            df: Processed DataFrame with OHLCV data (any timeframe)
-
-        Returns:
-            List of PO3 pattern events with 3 BOX coordinates each
-        """
         self._log_analysis_start(df)
 
         required = ['open', 'high', 'low', 'close', 'ts']
@@ -93,7 +66,6 @@ class PowerOf3Analyzer(BaseAnalyzer):
         return events
 
     def _detect_session_based(self, df: pd.DataFrame) -> List[Dict[str, Any]]:
-        """Detect PO3 per trading session using TIME-BASED logic."""
         events = []
         df = df.copy()
         df['date'] = df['ts'].dt.date
@@ -101,16 +73,16 @@ class PowerOf3Analyzer(BaseAnalyzer):
         for date in df['date'].unique():
             day_df = df[df['date'] == date]
 
-            for session_name in ['london']:  # Only detect in London session
-                session_df = day_df[day_df['session'].str.contains(session_name, na=False)]
-                # Skip if this data also contains other sessions (overlap period)
+            for session_name in ['london', 'ny', 'asia', 'sydney']: 
+                session_df = day_df[day_df['session'].str.contains(session_name, na=False, case=False)]
                 session_df = session_df[~session_df['session'].str.contains(',', na=False)]
 
-                if len(session_df) < 10:  # Need enough data points
+                if len(session_df) < 10:
                     continue
 
                 session_df = session_df.sort_values('ts').reset_index(drop=True)
-                po3_pattern = self._detect_po3_time_based(session_df, session_name)
+                # Ganti pake fungsi HYBRID
+                po3_pattern = self._detect_po3_hybrid(session_df, session_name)
 
                 if po3_pattern:
                     events.append(po3_pattern)
@@ -118,7 +90,6 @@ class PowerOf3Analyzer(BaseAnalyzer):
         return events
 
     def _detect_daily(self, df: pd.DataFrame) -> List[Dict[str, Any]]:
-        """Detect PO3 on daily basis using TIME-BASED logic."""
         events = []
         df = df.copy()
         df['date'] = df['ts'].dt.date
@@ -129,116 +100,125 @@ class PowerOf3Analyzer(BaseAnalyzer):
             if len(day_df) < 10:
                 continue
 
-            po3_pattern = self._detect_po3_time_based(day_df, 'daily')
+            po3_pattern = self._detect_po3_hybrid(day_df, 'daily')
 
             if po3_pattern:
                 events.append(po3_pattern)
 
         return events
 
-    def _detect_po3_time_based(
+    def _detect_po3_hybrid(
         self,
         session_df: pd.DataFrame,
         session_name: str
     ) -> Optional[Dict[str, Any]]:
-        """
-        Detect PO3 pattern using TIME-BASED windows.
-
-        Phases are defined by TIME, not bar count:
-        - Accumulation: First accumulation_hours
-        - Manipulation: Next manipulation_hours
-        - Distribution: Remaining time
-        """
+        
         session_start = session_df['ts'].iloc[0]
-        session_end = session_df['ts'].iloc[-1]
-
-        # Define time boundaries
+        
+        # 1. Tentukan Baseline Akumulasi (dari durasi awal sesi)
         acc_end_time = session_start + timedelta(hours=self.accumulation_hours)
-        manip_end_time = acc_end_time + timedelta(hours=self.manipulation_hours)
-
-        # Split data by time phases
-        acc_df = session_df[session_df['ts'] < acc_end_time]
-        manip_df = session_df[(session_df['ts'] >= acc_end_time) & (session_df['ts'] < manip_end_time)]
-        dist_df = session_df[session_df['ts'] >= manip_end_time]
-
-        # Need data in all phases
-        if len(acc_df) < 3 or len(manip_df) < 1 or len(dist_df) < 3:
+        baseline_df = session_df[session_df['ts'] <= acc_end_time]
+        
+        if len(baseline_df) < 3:
             return None
 
-        # Phase 1: Validate Accumulation (tight range)
-        acc_high = acc_df['high'].max()
-        acc_low = acc_df['low'].min()
-        acc_range = acc_high - acc_low
-        price_ref = acc_df['close'].iloc[0]
-        max_range = price_ref * (self.max_accumulation_range_pct / 100)
+        # Lock High/Low dari masa pembentukan baseline
+        acc_high = baseline_df['high'].max()
+        acc_low = baseline_df['low'].min()
+        price_ref = baseline_df['close'].iloc[0]
 
-        if acc_range > max_range:
-            return None  # Range too wide for accumulation
+        if (acc_high - acc_low) > price_ref * (self.max_accumulation_range_pct / 100):
+            return None
 
-        # Phase 2: Validate Manipulation (fake breakout)
-        manip_high = manip_df['high'].max()
-        manip_low = manip_df['low'].min()
-        manip_close = manip_df['close'].iloc[-1]
-
+        # 2. Tracking Transisi Fase pake Price Action Realtime
+        manip_start_idx = None
+        dist_start_idx = None
         manipulation_type = None
+        
+        manip_high = acc_high
+        manip_low = acc_low
 
-        # Fake breakout HIGH: price breaks above acc_high but closes back below
-        if manip_high > acc_high and manip_close <= acc_high:
-            manipulation_type = 'fake_high'
+        for i, row in session_df.iterrows():
+            # A. Nyari Breakout Pertama (Awal Manipulasi)
+            if manip_start_idx is None:
+                # Karena baseline dihitung dari 1.5 jam pertama,
+                # Breakout pasti ketemu SETELAH 1.5 jam. Bikin kotak lebar!
+                if row['high'] > acc_high:
+                    manip_start_idx = i
+                    manipulation_type = 'fake_high'
+                    manip_high = row['high']
+                elif row['low'] < acc_low:
+                    manip_start_idx = i
+                    manipulation_type = 'fake_low'
+                    manip_low = row['low']
 
-        # Fake breakout LOW: price breaks below acc_low but closes back above
-        if manip_low < acc_low and manip_close >= acc_low:
-            manipulation_type = 'fake_low'
+            # B. Nyari Transisi Putar Balik (Awal Distribusi)
+            elif dist_start_idx is None:
+                if manipulation_type == 'fake_high':
+                    manip_high = max(manip_high, row['high'])
+                    if row['low'] < acc_low:  # Tembus lantai akumulasi -> Distribusi mulai!
+                        dist_start_idx = i
+                elif manipulation_type == 'fake_low':
+                    manip_low = min(manip_low, row['low'])
+                    if row['high'] > acc_high: # Tembus atap akumulasi -> Distribusi mulai!
+                        dist_start_idx = i
+            
+            # C. Sisa waktu masuk Fase Distribusi
+            else:
+                pass
 
-        if not manipulation_type:
-            return None  # No valid manipulation
+        # Kalau ga ada Breakout / Ga ada Putar Balik, batalin! Bukan PO3 yg sah.
+        if manip_start_idx is None or dist_start_idx is None:
+            return None
 
-        # Phase 3: Validate Distribution (true move opposite to fake-out)
+        # 3. Kordinat X-Axis Seamless
+        t_start = session_start
+        t_manip = session_df.loc[manip_start_idx, 'ts']
+        t_dist = session_df.loc[dist_start_idx, 'ts']
+        t_end = session_df['ts'].iloc[-1]
+
+        # Cegah box gepeng width=0
+        if t_start == t_manip or t_manip == t_dist or t_dist == t_end:
+            return None
+
+        # 4. Validasi Kekuatan Distribusi
+        dist_df = session_df.loc[dist_start_idx:]
         dist_high = dist_df['high'].max()
         dist_low = dist_df['low'].min()
-        dist_open = dist_df['open'].iloc[0]
-        min_move = price_ref * (self.min_distribution_pct / 100)
-
+        
         if manipulation_type == 'fake_high':
-            # Expect bearish distribution
-            move = dist_open - dist_low
-            if move < min_move:
-                return None
             distribution_direction = 'bearish'
+            dist_move = acc_low - dist_low
         else:
-            # Expect bullish distribution
-            move = dist_high - dist_open
-            if move < min_move:
-                return None
             distribution_direction = 'bullish'
+            dist_move = dist_high - acc_high
 
-        # Calculate strength
+        if dist_move < price_ref * (self.min_distribution_pct / 100):
+            return None
+
+        acc_range = acc_high - acc_low
         dist_range = dist_high - dist_low
         strength = self._calc_strength(acc_range, dist_range)
 
-        # Return PO3 pattern with TIME-BASED box coordinates
         return {
             'type': 'po3',
             'session': session_name,
-            'start_ts': acc_df['ts'].iloc[0],
-            'end_ts': dist_df['ts'].iloc[-1],
+            'start_ts': t_start,
+            'end_ts': t_end,
 
-            # Accumulation BOX
-            'accumulation_start': acc_df['ts'].iloc[0],
-            'accumulation_end': acc_df['ts'].iloc[-1],
+            'accumulation_start': t_start,
+            'accumulation_end': t_manip,     # Nempel sempurna sama Manipulasi
             'accumulation_high': acc_high,
             'accumulation_low': acc_low,
 
-            # Manipulation BOX
-            'manipulation_start': manip_df['ts'].iloc[0],
-            'manipulation_end': manip_df['ts'].iloc[-1],
+            'manipulation_start': t_manip,   
+            'manipulation_end': t_dist,      # Nempel sempurna sama Distribusi
             'manipulation_high': manip_high,
             'manipulation_low': manip_low,
             'manipulation_type': manipulation_type,
 
-            # Distribution BOX
-            'distribution_start': dist_df['ts'].iloc[0],
-            'distribution_end': dist_df['ts'].iloc[-1],
+            'distribution_start': t_dist,    
+            'distribution_end': t_end,       # Narik sampe akhir sesi
             'distribution_high': dist_high,
             'distribution_low': dist_low,
             'distribution_direction': distribution_direction,
@@ -248,12 +228,7 @@ class PowerOf3Analyzer(BaseAnalyzer):
         }
 
     def _calc_strength(self, acc_range: float, dist_range: float) -> str:
-        """Calculate PO3 pattern strength based on distribution vs accumulation size."""
         ratio = dist_range / acc_range if acc_range > 0 else 0
-
-        if ratio >= 3.0:
-            return 'strong'
-        elif ratio >= 2.0:
-            return 'medium'
-        else:
-            return 'weak'
+        if ratio >= 3.0: return 'strong'
+        elif ratio >= 2.0: return 'medium'
+        else: return 'weak'
